@@ -56,6 +56,7 @@ export type Events = {
 	pulsed: boolean,
 	-- Empieza una metamorfosis hacia esta forma, o acaba de terminar.
 	evolving: Forms.FormId?,
+	evolvedFrom: Forms.FormId?,
 	evolved: boolean,
 	hurt: number,
 	telegraphs: { Telegraph },

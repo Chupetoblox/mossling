@@ -38,6 +38,11 @@ function Progression.formById(id: Forms.FormId): Forms.Form
 	return Forms.ordered[1]
 end
 
+-- Escala total del bicho: crece con el Size y salta con cada transformación.
+function Progression.bodyScale(size: number, formId: Forms.FormId): number
+	return Progression.visualScale(size) * Progression.formById(formId).bodyScale
+end
+
 -- La próxima forma a conseguir; con todas conseguidas, la última.
 function Progression.formGoal(size: number): Forms.Form
 	for _, form in Forms.ordered do

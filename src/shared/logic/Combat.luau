@@ -35,7 +35,8 @@ local function bite(state: State, events: Events, dt: number)
 	if state.biteCooldown > 0 then
 		return
 	end
-	local target = targetsWithin(state, Run.bite.range * Progression.visualScale(state.size))[1]
+	local target =
+		targetsWithin(state, Run.bite.range * Progression.bodyScale(state.size, state.formId))[1]
 	if target then
 		state.biteCooldown = Run.bite.cooldownSeconds
 		events.bitten = target.entity.id

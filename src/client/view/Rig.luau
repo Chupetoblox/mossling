@@ -45,6 +45,27 @@ function Rig.setScale(rig: Rig, scale: number)
 	end
 end
 
+-- Medio tamaño de una pieza sobre los ejes del modelo, contando su giro.
+local function halfExtent(piece: Piece): Vector3
+	local half = piece.size / 2
+	local offset = piece.offset
+	return offset.RightVector:Abs() * half.X
+		+ offset.UpVector:Abs() * half.Y
+		+ offset.LookVector:Abs() * half.Z
+end
+
+-- Centro y tamaño de la caja que envuelve al modelo con su escala actual.
+function Rig.bounds(rig: Rig): (Vector3, Vector3)
+	local low = Vector3.one * math.huge
+	local high = -low
+	for _, piece in rig.pieces do
+		local half = halfExtent(piece)
+		low = low:Min(piece.offset.Position - half)
+		high = high:Max(piece.offset.Position + half)
+	end
+	return (low + high) / 2 * rig.scale, (high - low) * rig.scale
+end
+
 -- Agrega las posiciones al lote que se mueve una vez por cuadro.
 function Rig.place(rig: Rig, root: CFrame, parts: { BasePart }, cframes: { CFrame })
 	for index, part in rig.parts do

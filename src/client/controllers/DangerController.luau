@@ -1,7 +1,6 @@
 --!strict
 -- Muestra lo que amenaza al bicho: avisos de embestida, golpes y escudo.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -12,6 +11,9 @@ local ClientNet = require(script.Parent.Parent.net.ClientNet)
 local DangerEffects = require(script.Parent.Parent.view.DangerEffects)
 local BugController = require(script.Parent.BugController)
 local RunController = require(script.Parent.RunController)
+
+-- Aire entre el bicho y su burbuja de escudo.
+local BUBBLE_MARGIN = 1.15
 
 local DangerController = {}
 
@@ -32,10 +34,8 @@ local function showTelegraphs(effects: Payloads.CombatEffects)
 end
 
 local function followBubble()
-	local character = Players.LocalPlayer.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local _, scale = BugController.anchor()
-	if not shielded or not root then
+	local center, size = BugController.envelope()
+	if not shielded or not center then
 		if bubble then
 			bubble:Destroy()
 			bubble = nil
@@ -44,8 +44,8 @@ local function followBubble()
 	end
 	local part = bubble or DangerEffects.bubble()
 	bubble = part
-	part.Size = Vector3.new(4.6, 4.2, 5.4) * scale
-	part.CFrame = root.CFrame * CFrame.new(0, 0.5 * (scale - 1), 0.2)
+	part.Size = size * BUBBLE_MARGIN
+	part.CFrame = center
 end
 
 function DangerController.init()

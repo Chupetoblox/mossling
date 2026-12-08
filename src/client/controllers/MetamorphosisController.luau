@@ -157,7 +157,7 @@ local function play(payload: Payloads.Metamorphosis)
 	scene = current
 	MetamorphosisController.playingChanged.fire(true)
 	GuiService.TouchControlsEnabled = false
-	BugController.disguise("larva")
+	BugController.disguise(payload.fromFormId)
 	dim(tint, 1, 0.8)
 	Sounds.play(Audio.cocoon)
 	CinematicCamera.play(BugController.anchor, payload.seconds, REVEAL)

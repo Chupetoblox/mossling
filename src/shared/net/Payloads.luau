@@ -73,6 +73,7 @@ export type CombatEffects = {
 }
 
 export type Metamorphosis = {
+	fromFormId: string,
 	runId: number,
 	formId: string,
 	seconds: number,

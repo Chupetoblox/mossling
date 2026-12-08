@@ -117,6 +117,89 @@ function Models.ladybug(): { Rig.Piece }
 	return pieces
 end
 
+-- Segmento redondeado entre dos puntos (patas, brazos, cuernos).
+local function limb(from: Vector3, to: Vector3, width: number, color: Color3): Rig.Piece
+	local length = (to - from).Magnitude
+	return {
+		size = Vector3.new(width, width, length + width * 0.5),
+		offset = CFrame.lookAt(from:Lerp(to, 0.5), to),
+		color = color,
+	}
+end
+
+-- Escarabajo rinoceronte: macizo, azul brillante y con un gran cuerno.
+function Models.rhinoBeetle(): { Rig.Piece }
+	local shell = Color3.fromRGB(86, 96, 196)
+	local dark = shell:Lerp(BLACK, 0.55)
+	local horn = Color3.fromRGB(255, 196, 80)
+	local pieces = {
+		piece(Vector3.new(3, 2.4, 3.2), Vector3.new(0, 1.75, 0.7), shell),
+		piece(Vector3.new(0.14, 2.46, 3.26), Vector3.new(0, 1.75, 0.7), dark),
+		piece(Vector3.new(2.6, 1.9, 1.7), Vector3.new(0, 1.65, -0.8), shell:Lerp(BLACK, 0.2)),
+		piece(Vector3.new(1.9, 1.5, 1.4), Vector3.new(0, 1.3, -1.8), dark),
+		piece(Vector3.new(0.9, 0.5, 0.9), Vector3.new(0.7, 2.7, 0.2), shell:Lerp(WHITE, 0.5)),
+		limb(Vector3.new(0, 1.5, -2.35), Vector3.new(0, 2.7, -3.2), 0.55, horn),
+		limb(Vector3.new(0, 2.7, -3.2), Vector3.new(0, 3.8, -3.05), 0.4, horn),
+		limb(Vector3.new(0, 2.45, -1.1), Vector3.new(0, 3.15, -1.75), 0.38, horn),
+	}
+	for side = -1, 1, 2 do
+		for step = -1, 1 do
+			local hip = Vector3.new(side * 1, 1.2, step * 1.05 + 0.2)
+			local foot = Vector3.new(side * 2, 0.2, step * 1.5 + 0.2)
+			table.insert(pieces, limb(hip, foot, 0.42, dark))
+		end
+	end
+	addEyes(pieces, Vector3.new(0, 1.5, -2.35), 0.72)
+	return pieces
+end
+
+-- Mantis: alta y esbelta, con los brazos plegados y ojos enormes.
+function Models.mantis(): { Rig.Piece }
+	local green = Color3.fromRGB(84, 196, 128)
+	local pale = green:Lerp(WHITE, 0.35)
+	local dark = green:Lerp(BLACK, 0.35)
+	local pieces = {
+		{
+			size = Vector3.new(1.8, 1.4, 3.8),
+			offset = CFrame.new(0, 1.7, 1.5) * CFrame.Angles(math.rad(14), 0, 0),
+			color = green,
+		},
+		{
+			size = Vector3.new(0.9, 0.5, 3.4),
+			offset = CFrame.new(0, 2.45, 1.7) * CFrame.Angles(math.rad(14), 0, 0),
+			color = pale,
+		},
+		limb(Vector3.new(0, 1.9, 0), Vector3.new(0, 3.9, -1.2), 0.95, green),
+		piece(Vector3.new(2.3, 1.5, 1.2), Vector3.new(0, 4.35, -1.35), pale),
+		piece(Vector3.new(0.9, 0.8, 0.8), Vector3.new(0, 3.85, -1.6), pale),
+	}
+	for side = -1, 1, 2 do
+		local shoulder = Vector3.new(side * 0.5, 3.2, -1)
+		local elbow = Vector3.new(side * 1.05, 2.2, -1.9)
+		local claw = Vector3.new(side * 0.75, 3.35, -2.5)
+		table.insert(pieces, limb(shoulder, elbow, 0.4, green))
+		table.insert(pieces, limb(elbow, claw, 0.52, dark))
+		for step = 0, 1 do
+			local hip = Vector3.new(side * 0.5, 1.6, step * 1.5 + 0.1)
+			local knee = Vector3.new(side * 1.8, 2.1, step * 2.1 - 0.2)
+			local foot = Vector3.new(side * 2.2, 0.15, step * 2.9 - 0.5)
+			table.insert(pieces, limb(hip, knee, 0.28, dark))
+			table.insert(pieces, limb(knee, foot, 0.24, dark))
+		end
+		table.insert(
+			pieces,
+			limb(Vector3.new(side * 0.4, 5, -1.4), Vector3.new(side * 1.1, 6.2, -1.9), 0.14, dark)
+		)
+	end
+	addEyes(pieces, Vector3.new(0, 4.5, -1.85), 0.98)
+	return pieces
+end
+
+function Models.forForm(formId: string): { Rig.Piece }
+	local build = (Models :: any)[formId] or Models.larva
+	return build()
+end
+
 -- Los enemigos usan pocas piezas: puede haber más de cien a la vez.
 local function addSimpleEyes(pieces: { Rig.Piece }, center: Vector3, size: number)
 	for side = -1, 1, 2 do
@@ -184,15 +267,6 @@ function Models.wasp(): { Rig.Piece }
 	end
 	addSimpleEyes(pieces, Vector3.new(0, 1.55, -1.55), 0.68)
 	return pieces
-end
-
-local function limb(from: Vector3, to: Vector3, width: number, color: Color3): Rig.Piece
-	local length = (to - from).Magnitude
-	return {
-		size = Vector3.new(width, width, length + width * 0.5),
-		offset = CFrame.lookAt(from:Lerp(to, 0.5), to),
-		color = color,
-	}
 end
 
 -- Jefe: grande, redonda y con muchos ojos; asusta sin ser desagradable.

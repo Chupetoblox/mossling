@@ -30,6 +30,17 @@ return {
 		harness.truthy(state.stats.walkSpeed > speed)
 		harness.equal(arena.step(state, 1 / Run.simulationRate).evolving, nil)
 	end,
+	["each later bug is tougher and starts at full health"] = function()
+		local state = grown()
+		arena.step(state, Run.metamorphosisSeconds)
+		local health, damage = state.maxHealth, state.stats.biteDamage
+		state.size = Progression.formById("rhinoBeetle").requiredSize
+		local events = arena.step(state, 1 / Run.simulationRate)
+		harness.equal(events.evolvedFrom, "ladybug")
+		arena.step(state, Run.metamorphosisSeconds)
+		harness.truthy(state.maxHealth > health and state.stats.biteDamage > damage)
+		harness.equal(state.health, state.maxHealth)
+	end,
 	["cards cannot be chosen during the metamorphosis"] = function()
 		local state = grown()
 		Leveling.grant(state, 100, arena.random())

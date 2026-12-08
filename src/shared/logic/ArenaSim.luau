@@ -86,7 +86,7 @@ local function attract(state: State, entity: ArenaState.Entity, dt: number)
 end
 
 local function eat(state: State, events: Events, random: Random)
-	local reach = Run.eatRadius * Progression.visualScale(state.size)
+	local reach = Run.eatRadius * Progression.bodyScale(state.size, state.formId)
 	for _, entity in state.entities do
 		if entity.kind == FOOD then
 			local dx, dz = entity.x - state.x, entity.z - state.z

@@ -37,7 +37,7 @@ local function shownForm(player: Player, character: Model): string
 end
 
 local function create(player: Player, form: string): Bug
-	local pieces = if form == "ladybug" then Models.ladybug() else Models.larva()
+	local pieces = Models.forForm(form)
 	local rig = Rig.build(`Bug_{player.UserId}`, pieces)
 	return { rig = rig, form = form, scale = 1, phase = 0, punch = 0 }
 end
@@ -68,7 +68,8 @@ local function pose(bug: Bug, root: BasePart, dt: number, parts: { BasePart }, c
 	bug.punch = math.max(bug.punch - dt * 4, 0)
 
 	local size = root.Parent and root.Parent:GetAttribute(CharacterConfig.sizeAttribute)
-	local target = Progression.visualScale(if type(size) == "number" then size else 0)
+	local total = if type(size) == "number" then size else 0
+	local target = Progression.bodyScale(total, bug.form :: any)
 	bug.scale += (target - bug.scale) * math.min(dt * 6, 1)
 	Rig.setScale(bug.rig, bug.scale * (1 + math.sin(bug.punch * math.pi) * 0.18))
 
@@ -103,6 +104,17 @@ function BugController.pop()
 		bug.punch = 1
 		bug.scale *= 1.35
 	end
+end
+
+-- Lugar y tamaño que ocupa el bicho propio, para envolverlo con efectos.
+function BugController.envelope(): (CFrame?, Vector3)
+	local base = BugController.anchor()
+	local bug = bugs[Players.LocalPlayer]
+	if not base or not bug then
+		return nil, Vector3.zero
+	end
+	local center, size = Rig.bounds(bug.rig)
+	return base * CFrame.new(center), size
 end
 
 -- Punto del suelo bajo el bicho propio y su escala actual.

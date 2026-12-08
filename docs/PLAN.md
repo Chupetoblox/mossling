@@ -11,7 +11,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 0 | Foundation | Rokit toolchain, Rojo project, boot order, typed and rate-limited remotes, ProfileStore with versioned schema, config modules, Lune tests, GitHub Actions CI | done |
 | 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | done |
 | 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | done |
-| 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | done |
+| 3 | Metamorphosis | Metamorphosis cinematic (cocoon, pause, reveal, VFX, sound) through a ladder of distinct bugs | done |
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | done |
 | 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | pending |
 | 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | meadow and lighting first pass done |
@@ -32,7 +32,8 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - The server follows its own copy of the player position at no more than walk speed, so teleporting does not collect food.
 - The arena freezes while a mutation card is open; the server only accepts a choice that is part of its own offer.
 - Dash is client movement; the server grants it a matching distance allowance that recharges with the dash cooldown.
-- The chrysalis is the transition itself, not a playable form: larva → cocoon → ladybug at Size 60. The server freezes the arena for the cinematic and applies the adult bonus (speed +10%, bite +25%) when it ends.
+- The chrysalis is the transition itself, not a playable form. The server freezes the arena for the cinematic and applies the new bonuses, with full health, when it ends.
+- Forms are a ladder of distinct bugs rather than one species growing up, to make reaching a big one a goal: larva → ladybug (Size 60) → rhino beetle (220) → mantis (500). Each is bigger and stronger than the last (`config/Forms.luau`). The Wolf Spider was toughened to match (1700 health, 20 contact damage).
 - Audio comes from the Pro Sound Effects library available in Roblox (`config/Audio.luau`).
 - A card on the left shows the next form as a black silhouette with the Size to reach; it takes its colours when unlocked.
 - Damage, shield and run outcome are decided by the server. One short breather between hits keeps a crowd from erasing the player.
@@ -87,6 +88,11 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
   own. Nobody has played a full run by hand yet.
 - Horde performance in Studio on the development PC, worst case with 120 enemies around the player:
   about 40 FPS (46 in a normal run, 55 in the hub).
+
+- Transformation ladder: 61 specs. Studio playtest with lowered thresholds: the three cinematics, the goal
+  card (unlocked bug, then the next silhouette), shell bubble and camera on the tall mantis (desktop and
+  simulated Galaxy A06). Headless bot runs at the real thresholds: a careful bot wins 4 of 4, a reckless
+  one dies to the boss; the bot reaches each bug faster than a person would.
 
 ## Open items
 

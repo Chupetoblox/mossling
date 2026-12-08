@@ -131,6 +131,7 @@ local function publishForm(session: RunSession, state: ArenaState.State, events:
 		applyMovement(session, state)
 		RunPublisher.metamorphosis(session.player, {
 			runId = session.runId,
+			fromFormId = events.evolvedFrom or "larva",
 			formId = formId,
 			seconds = state.metamorphosis,
 		})
