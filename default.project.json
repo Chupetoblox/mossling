@@ -21,6 +21,16 @@
 				"GlobalShadows": true
 			}
 		},
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": false
+			}
+		},
+		"Players": {
+			"$properties": {
+				"CharacterAutoLoads": false
+			}
+		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
 				"Client": {

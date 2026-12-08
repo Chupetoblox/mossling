@@ -10,6 +10,12 @@ local client = script.Parent
 
 local modules: { Bootstrap.Module } = {
 	require(client.controllers.ProfileController) :: Bootstrap.Module,
+	require(client.controllers.RunController) :: Bootstrap.Module,
+	require(client.controllers.WorldController) :: Bootstrap.Module,
+	require(client.controllers.BugController) :: Bootstrap.Module,
+	require(client.controllers.EntityController) :: Bootstrap.Module,
+	require(client.controllers.CameraController) :: Bootstrap.Module,
+	require(client.controllers.HudController) :: Bootstrap.Module,
 }
 
 if Bootstrap.run(modules, warn) then

@@ -1,0 +1,42 @@
+--!strict
+-- "Poof" de polen y chispas. Reutiliza un emisor por ráfaga.
+
+local Debris = game:GetService("Debris")
+
+local Effects = {}
+
+local function burst(position: Vector3, color: Color3, count: number, speed: number)
+	local anchor = Instance.new("Part")
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one
+	anchor.Position = position
+
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	emitter.Color = ColorSequence.new(color)
+	emitter.LightEmission = 0.7
+	emitter.Size = NumberSequence.new(1.1, 0)
+	emitter.Lifetime = NumberRange.new(0.3, 0.6)
+	emitter.Speed = NumberRange.new(speed * 0.5, speed)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Drag = 4
+	emitter.Rate = 0
+	emitter.Parent = anchor
+	anchor.Parent = workspace
+	emitter:Emit(count)
+	Debris:AddItem(anchor, 1)
+end
+
+function Effects.poof(position: Vector3)
+	burst(position, Color3.fromRGB(255, 214, 140), 24, 18)
+end
+
+function Effects.munch(position: Vector3)
+	burst(position, Color3.fromRGB(255, 232, 120), 7, 9)
+end
+
+return Effects

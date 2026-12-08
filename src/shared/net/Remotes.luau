@@ -14,29 +14,45 @@ local Remotes = {}
 
 Remotes.folderName = "Remotes"
 
--- Cliente -> server.
-Remotes.clientReady = {
-	name = "ClientReady",
-	className = "RemoteEvent",
-	limit = { burst = 3, perSecond = 0.5 },
-} :: Definition
+local function toServer(name: string, burst: number, perSecond: number): Definition
+	return {
+		name = name,
+		className = "RemoteEvent",
+		limit = { burst = burst, perSecond = perSecond },
+	}
+end
 
-Remotes.purchaseUpgrade = {
-	name = "PurchaseUpgrade",
-	className = "RemoteEvent",
-	limit = { burst = 5, perSecond = 3 },
-} :: Definition
+local function toClient(name: string): Definition
+	return { name = name, className = "RemoteEvent" }
+end
+
+-- Cliente -> server.
+Remotes.clientReady = toServer("ClientReady", 3, 0.5)
+Remotes.purchaseUpgrade = toServer("PurchaseUpgrade", 5, 3)
+Remotes.startRun = toServer("StartRun", 2, 0.5)
+Remotes.arenaReady = toServer("ArenaReady", 2, 0.5)
+Remotes.leaveRun = toServer("LeaveRun", 2, 0.5)
 
 -- Server -> cliente.
-Remotes.profileUpdated = {
-	name = "ProfileUpdated",
-	className = "RemoteEvent",
-} :: Definition
+Remotes.profileUpdated = toClient("ProfileUpdated")
+Remotes.runState = toClient("RunState")
+Remotes.runProgress = toClient("RunProgress")
+Remotes.entityChanges = toClient("EntityChanges")
+-- Posiciones: se pueden perder, la siguiente las corrige.
+Remotes.entitySnapshot =
+	{ name = "EntitySnapshot", className = "UnreliableRemoteEvent" } :: Definition
 
 Remotes.all = {
 	Remotes.clientReady,
 	Remotes.purchaseUpgrade,
+	Remotes.startRun,
+	Remotes.arenaReady,
+	Remotes.leaveRun,
 	Remotes.profileUpdated,
+	Remotes.runState,
+	Remotes.runProgress,
+	Remotes.entityChanges,
+	Remotes.entitySnapshot,
 } :: { Definition }
 
 return Remotes
