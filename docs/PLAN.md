@@ -14,7 +14,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | pending |
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | pending |
 | 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | pending |
-| 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | pending |
+| 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | meadow and lighting first pass done |
 | 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | pending |
 
 ## Decisions
@@ -25,6 +25,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Strict mode is enforced with `luau-lsp analyze` (local and CI), not only declared.
 - `src/shared` modules use relative string requires, which resolve both in Roblox and in Lune.
 - Studio has its own data store (`PlayerDataStudio`) so playtests never touch live data.
+- The meadow and the golden-hour preset were pulled ahead of phase 1: they set the scale the camera, bug and arena are built on. Scenery is generated from source with a fixed seed.
 
 ## Setup status
 

@@ -15,6 +15,12 @@
 				"$path": "ServerPackages"
 			}
 		},
+		"Lighting": {
+			"$properties": {
+				"Technology": "Future",
+				"GlobalShadows": true
+			}
+		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
 				"Client": {

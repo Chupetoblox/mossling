@@ -8,9 +8,10 @@ local Bootstrap = require(Shared.util.Bootstrap)
 
 local server = script.Parent
 
--- El orden es explícito: red, datos y después los sistemas que los usan.
+-- El orden es explícito: red, escenario, datos y después los sistemas que los usan.
 local modules: { Bootstrap.Module } = {
 	require(server.net.ServerNet) :: Bootstrap.Module,
+	require(server.services.WorldService) :: Bootstrap.Module,
 	require(server.services.DataService) :: Bootstrap.Module,
 	require(server.services.ProfileSyncService) :: Bootstrap.Module,
 	require(server.services.EvolutionService) :: Bootstrap.Module,
