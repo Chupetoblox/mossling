@@ -7,7 +7,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Enemies = require(Shared.config.Enemies)
 local Run = require(Shared.config.Run)
-local ArenaSim = require(Shared.logic.ArenaSim)
+local ArenaState = require(Shared.logic.ArenaState)
 local Snapshot = require(Shared.logic.Snapshot)
 local Payloads = require(Shared.net.Payloads)
 local Remotes = require(Shared.net.Remotes)
@@ -28,7 +28,7 @@ type View = {
 }
 
 local MODEL_BY_KIND: { [number]: () -> { Rig.Piece } } = {
-	[ArenaSim.foodKind] = Models.morsel,
+	[ArenaState.foodKind] = Models.morsel,
 	[Enemies.byId.aphid.netId] = Models.aphid,
 }
 -- Un poco más que el intervalo entre snapshots para absorber la variación de red.
@@ -118,7 +118,7 @@ local function applySnapshot(packet: buffer)
 	lastSnapshotTime = time
 	for _, position in positions do
 		local view = views[position.id]
-		if view and view.kind ~= ArenaSim.foodKind then
+		if view then
 			view.from = view.from:Lerp(view.to, view.progress)
 			view.to = worldPosition(position.x, position.z)
 			view.progress = 0
@@ -133,7 +133,7 @@ end
 local function pose(view: View, id: number, now: number, dt: number): CFrame
 	view.progress = math.min(view.progress + dt / INTERPOLATION_SECONDS, 1)
 	local position = view.from:Lerp(view.to, view.progress)
-	if view.kind == ArenaSim.foodKind then
+	if view.kind == ArenaState.foodKind then
 		local float = 1.2 + math.sin(now * 3 + id) * 0.3
 		return CFrame.new(position + Vector3.new(0, float, 0)) * CFrame.Angles(0, now + id, 0)
 	end
@@ -151,6 +151,11 @@ local function render(dt: number)
 		Rig.place(view.rig, pose(view, id, now, dt), parts, cframes)
 	end
 	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+function EntityController.positionOf(id: number): Vector3?
+	local view = views[id]
+	return view and view.to
 end
 
 function EntityController.init()

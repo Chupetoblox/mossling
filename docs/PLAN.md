@@ -10,7 +10,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 |---|---|---|---|
 | 0 | Foundation | Rokit toolchain, Rojo project, boot order, typed and rate-limited remotes, ProfileStore with versioned schema, config modules, Lune tests, GitHub Actions CI | done |
 | 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | done |
-| 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | pending |
+| 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | done |
 | 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | pending |
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | pending |
 | 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | pending |
@@ -21,7 +21,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 
 - Test runner: Lune instead of TestEZ, so pure-logic specs run headless in CI.
 - Pure logic lives in `src/shared` without Roblox API dependencies so Lune can require it.
-- Work happens on `feature/foundation-vertical-slice`, branched from `develop`.
+- Feature branches start from `develop`; phases 2 and 3 are on `feature/mutations-and-metamorphosis`.
 - Strict mode is enforced with `luau-lsp analyze` (local and CI), not only declared.
 - `src/shared` modules use relative string requires, which resolve both in Roblox and in Lune.
 - Studio has its own data store (`PlayerDataStudio`) so playtests never touch live data.
@@ -31,6 +31,9 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Enemies are server data from phase 1 (reliable spawn/remove events, unreliable position snapshots, pooled rendering), so phase 4 only adds behaviours, boss and scaling.
 - The server follows its own copy of the player position at no more than walk speed, so teleporting does not collect food.
 - Only the first horde phase (`Run.unlockedPhases`) is active until phase 4.
+- Shell is excluded from the draft (`enabled = false`) until enemies deal damage in phase 4, leaving seven working mutations.
+- The arena freezes while a mutation card is open; the server only accepts a choice that is part of its own offer.
+- Dash is client movement; the server grants it a matching distance allowance that recharges with the dash cooldown.
 
 ## Setup status
 
@@ -62,10 +65,15 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
 - Performance in Studio on the development PC: about 55 FPS in the hub and 45 FPS in a run with 85
   entities. Hiding the entities, scenery shadows or depth of field did not change it meaningfully.
 
+- Phase 2: 47 specs. Studio playtest: first bite under 1 s and first mutation at about 5 s with a bot
+  steering to the nearest food (a person will be slower); cards picked by key and by click; venom, pollen,
+  pulse, magnet, glide and dash observed; leaving restores movement. Cards checked on a simulated
+  Galaxy A06. About 49 FPS on the development PC. The default `Animate` script was still being injected
+  since phase 0; it is now overridden from `StarterCharacterScripts`.
+
 ## Open items
 
 - Real phone test and a frame budget for low-end devices (phase 4, together with the horde measurement).
 
 - Persistence across sessions needs a published place with Studio API access (see `DEVELOPMENT.md`).
 - Rojo plugin is installed and `rojo serve` answers; connecting it is a manual click in Studio.
-- CI has not run yet: it will on the first push, which waits for approval.

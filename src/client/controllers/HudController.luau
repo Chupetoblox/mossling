@@ -1,15 +1,17 @@
 --!strict
 -- HUD: botón de inicio en el hub; Size, "+1" y salida durante la run.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Payloads = require(Shared.net.Payloads)
+local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
+local XpBar = require(script.Parent.Parent.ui.XpBar)
+local LevelUpController = require(script.Parent.LevelUpController)
 local RunController = require(script.Parent.RunController)
 
 local HudController = {}
@@ -22,20 +24,9 @@ type Hud = {
 	leaveButton: TextButton,
 	badge: Frame,
 	sizeLabel: TextLabel,
+	xpBar: XpBar.XpBar,
 	badgeScale: UIScale,
 }
-
-local function addResponsiveScale(screen: ScreenGui)
-	local scale = Instance.new("UIScale")
-	scale.Parent = screen
-	local camera = workspace.CurrentCamera :: Camera
-	local function update()
-		local ratio = camera.ViewportSize.Y / Theme.referenceHeight
-		scale.Scale = math.clamp(ratio, Theme.minScale, Theme.maxScale)
-	end
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
-	update()
-end
 
 local function createBadge(screen: ScreenGui): (Frame, TextLabel, UIScale)
 	local badge = Widgets.panel(screen, UDim2.fromOffset(220, 62), Theme.colors.cream)
@@ -48,9 +39,7 @@ local function createBadge(screen: ScreenGui): (Frame, TextLabel, UIScale)
 end
 
 local function createHud(): Hud
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "Hud"
-	screen.ResetOnSpawn = false
+	local screen = Screen.create("Hud", 1)
 
 	local size = UDim2.fromOffset(240, 70)
 	local startButton =
@@ -66,14 +55,13 @@ local function createHud(): Hud
 	leaveButton.Position = UDim2.new(1, -16, 0, 16)
 
 	local badge, sizeLabel, badgeScale = createBadge(screen)
-	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	addResponsiveScale(screen)
 	return {
 		screen = screen,
 		startButton = startButton,
 		leaveButton = leaveButton,
 		badge = badge,
 		sizeLabel = sizeLabel,
+		xpBar = XpBar.create(screen),
 		badgeScale = badgeScale,
 	}
 end
@@ -82,12 +70,14 @@ local function showState(hud: Hud, status: Payloads.RunStatus)
 	hud.startButton.Visible = status == "hub"
 	hud.leaveButton.Visible = status == "active"
 	hud.badge.Visible = status == "active"
+	hud.xpBar.setVisible(status == "active")
 	if status ~= "active" then
 		hud.sizeLabel.Text = "Size 0"
 	end
 end
 
 local function showGain(hud: Hud, progress: Payloads.RunProgress)
+	hud.xpBar.set(progress.level, progress.xp / progress.xpToNext)
 	if progress.gained <= 0 then
 		return
 	end
@@ -107,6 +97,9 @@ function HudController.start()
 	showState(hud, RunController.get().status)
 	RunController.stateChanged.connect(function(state)
 		showState(hud, state.status)
+	end)
+	LevelUpController.openChanged.connect(function(open)
+		hud.screen.Enabled = not open
 	end)
 	RunController.progressed.connect(function(progress)
 		showGain(hud, progress)

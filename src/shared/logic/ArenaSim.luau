@@ -5,106 +5,23 @@
 local Biomes = require("../config/Biomes")
 local Enemies = require("../config/Enemies")
 local Run = require("../config/Run")
+local ArenaState = require("./ArenaState")
+local Combat = require("./Combat")
+local Leveling = require("./Leveling")
 local Progression = require("./Progression")
 
-export type Random = () -> number
-
-export type Entity = {
-	id: number,
-	-- 0 = bocado; el resto coincide con Enemies.netId.
-	kind: number,
-	x: number,
-	z: number,
-	health: number,
-	-- Size que otorga al comerlo (bocados) o al soltarlo (enemigos).
-	value: number,
-	heading: number,
-	turnIn: number,
-}
-
-export type Removal = {
-	id: number,
-	reason: "eaten" | "defeated",
-}
-
-export type Events = {
-	spawned: { Entity },
-	removed: { Removal },
-	gained: number,
-	bitten: number?,
-}
-
-export type State = {
-	entities: { [number]: Entity },
-	foodCount: number,
-	enemyCount: number,
-	nextId: number,
-	size: number,
-	-- Última posición del jugador que el server considera posible.
-	x: number,
-	z: number,
-	elapsed: number,
-	biteCooldown: number,
-	foodBudget: number,
-	enemyBudget: number,
-}
+type State = ArenaState.State
+type Events = ArenaState.Events
+type Random = ArenaState.Random
 
 export type Input = {
 	x: number,
 	z: number,
-	walkSpeed: number,
 }
 
-local FOOD = 0
-local MAX_ID = 65535
+local FOOD = ArenaState.foodKind
 
 local ArenaSim = {}
-
-ArenaSim.foodKind = FOOD
-
-local enemiesByKind: { [number]: Enemies.Enemy } = {}
-for _, enemy in Enemies.byId do
-	enemiesByKind[enemy.netId] = enemy
-end
-
-local function newEvents(): Events
-	return { spawned = {}, removed = {}, gained = 0 }
-end
-
-local function add(state: State, events: Events, kind: number, x: number, z: number): Entity
-	repeat
-		state.nextId = state.nextId % MAX_ID + 1
-	until not state.entities[state.nextId]
-	local enemy = enemiesByKind[kind]
-	local entity = {
-		id = state.nextId,
-		kind = kind,
-		x = x,
-		z = z,
-		health = if enemy then enemy.health else 0,
-		value = if enemy then enemy.sizeReward else 1,
-		heading = 0,
-		turnIn = 0,
-	}
-	state.entities[entity.id] = entity
-	if kind == FOOD then
-		state.foodCount += 1
-	else
-		state.enemyCount += 1
-	end
-	table.insert(events.spawned, entity)
-	return entity
-end
-
-local function remove(state: State, events: Events, entity: Entity, reason: "eaten" | "defeated")
-	state.entities[entity.id] = nil
-	if entity.kind == FOOD then
-		state.foodCount -= 1
-	else
-		state.enemyCount -= 1
-	end
-	table.insert(events.removed, { id = entity.id, reason = reason })
-end
 
 -- Punto uniforme dentro del disco jugable.
 local function randomPoint(radius: number, random: Random): (number, number)
@@ -113,36 +30,47 @@ local function randomPoint(radius: number, random: Random): (number, number)
 	return math.cos(angle) * distance, math.sin(angle) * distance
 end
 
-function ArenaSim.new(biome: Biomes.Biome, random: Random): (State, Events)
-	local state: State = {
-		entities = {},
-		foodCount = 0,
-		enemyCount = 0,
-		nextId = 0,
-		size = 0,
-		x = 0,
-		z = 0,
-		elapsed = 0,
-		biteCooldown = 0,
-		foodBudget = 0,
-		enemyBudget = 0,
-	}
-	local events = newEvents()
+function ArenaSim.new(
+	biome: Biomes.Biome,
+	evolution: { [string]: number },
+	random: Random
+): (State, Events)
+	local state = ArenaState.new(evolution)
+	local events = ArenaState.newEvents()
 	for _, distance in Run.starterFoodDistances do
-		add(state, events, FOOD, 0, -distance)
+		ArenaState.add(state, events, FOOD, 0, -distance)
 	end
 	while state.foodCount < biome.foodCount do
 		local x, z = randomPoint(biome.arenaRadius * 0.9, random)
-		add(state, events, FOOD, x, z)
+		ArenaState.add(state, events, FOOD, x, z)
 	end
 	return state, events
+end
+
+-- Mientras se elige una carta, la arena queda quieta.
+function ArenaSim.isFrozen(state: State): boolean
+	return state.offer ~= nil
+end
+
+-- Distancia extra que puede dar un impulso; se recarga al ritmo de su cooldown.
+local function dashSlack(state: State, dt: number): number
+	if state.stats.dashCooldown <= 0 then
+		return 0
+	end
+	local full = Run.dash.speed * Run.dash.seconds
+	local recharged = state.dashSlack + full * dt / state.stats.dashCooldown
+	return math.min(recharged, full)
 end
 
 -- El jugador "validado" avanza hacia donde dice estar, nunca más rápido de lo posible.
 local function trackPlayer(state: State, input: Input, dt: number)
 	local dx, dz = input.x - state.x, input.z - state.z
 	local distance = math.sqrt(dx * dx + dz * dz)
-	local reach = input.walkSpeed * Run.speedTolerance * dt
+	local reach = state.stats.walkSpeed * Run.speedTolerance * dt
+	state.dashSlack = dashSlack(state, dt)
+	local extra = math.clamp(distance - reach, 0, state.dashSlack)
+	state.dashSlack -= extra
+	reach += extra
 	local ratio = if distance > reach then reach / distance else 1
 	state.x += dx * ratio
 	state.z += dz * ratio
@@ -181,7 +109,7 @@ local function spawnEnemy(state: State, events: Events, biome: Biomes.Biome, ran
 	local x, z = randomPoint(biome.arenaRadius * 0.92, random)
 	local dx, dz = x - state.x, z - state.z
 	if dx * dx + dz * dz >= Run.enemySpawnClearance ^ 2 then
-		add(state, events, pickKind(currentPhase(state, biome), random), x, z)
+		ArenaState.add(state, events, pickKind(currentPhase(state, biome), random), x, z)
 		state.enemyBudget -= 1
 	end
 end
@@ -197,7 +125,7 @@ local function replenish(
 	state.foodBudget = math.min(state.foodBudget + Run.foodPerSecond * dt, 1)
 	if state.foodBudget >= 1 and state.foodCount < biome.foodCount then
 		local x, z = randomPoint(biome.arenaRadius * 0.9, random)
-		add(state, events, FOOD, x, z)
+		ArenaState.add(state, events, FOOD, x, z)
 		state.foodBudget -= 1
 	end
 	state.enemyBudget = math.min(state.enemyBudget + phase.spawnPerSecond * dt, 1)
@@ -206,8 +134,8 @@ local function replenish(
 	end
 end
 
-local function wander(entity: Entity, radius: number, dt: number, random: Random)
-	local enemy = enemiesByKind[entity.kind]
+local function wander(entity: ArenaState.Entity, radius: number, dt: number, random: Random)
+	local enemy = ArenaState.enemyOf(entity) :: Enemies.Enemy
 	entity.turnIn -= dt
 	if entity.turnIn <= 0 then
 		entity.heading = random() * math.pi * 2
@@ -222,54 +150,43 @@ local function wander(entity: Entity, radius: number, dt: number, random: Random
 	end
 end
 
-local function eat(state: State, events: Events)
+-- Antenas: los bocados cercanos se deslizan hacia el bicho.
+local function attract(state: State, entity: ArenaState.Entity, dt: number)
+	local dx, dz = state.x - entity.x, state.z - entity.z
+	local distance = math.sqrt(dx * dx + dz * dz)
+	if distance > state.stats.magnetRadius or distance < 0.01 then
+		return
+	end
+	local step = math.min(Run.magnetPullSpeed * dt, distance) / distance
+	entity.x += dx * step
+	entity.z += dz * step
+	entity.moved = true
+end
+
+local function eat(state: State, events: Events, random: Random)
 	local reach = Run.eatRadius * Progression.visualScale(state.size)
 	for _, entity in state.entities do
 		if entity.kind == FOOD then
 			local dx, dz = entity.x - state.x, entity.z - state.z
 			if dx * dx + dz * dz <= reach * reach then
-				remove(state, events, entity, "eaten")
+				ArenaState.remove(state, events, entity, "eaten")
 				events.gained += entity.value
 				state.size += entity.value
 			end
 		end
 	end
+	if events.gained > 0 then
+		Leveling.grant(state, events.gained, random)
+	end
 end
 
-local function nearestEnemyInReach(state: State): Entity?
-	local reach = Run.bite.range * Progression.visualScale(state.size)
-	local best: Entity? = nil
-	local bestGap = math.huge
+local function moveEntities(state: State, biome: Biomes.Biome, dt: number, random: Random)
 	for _, entity in state.entities do
-		local enemy = enemiesByKind[entity.kind]
-		if enemy then
-			local dx, dz = entity.x - state.x, entity.z - state.z
-			local gap = math.sqrt(dx * dx + dz * dz) - enemy.radius
-			if gap <= reach and gap < bestGap then
-				best, bestGap = entity, gap
-			end
+		if entity.kind ~= FOOD then
+			wander(entity, biome.arenaRadius * 0.95, dt, random)
+		elseif state.stats.magnetRadius > 0 then
+			attract(state, entity, dt)
 		end
-	end
-	return best
-end
-
--- Ataque automático: muerde al enemigo más cercano; al caer suelta sus bocados.
-local function bite(state: State, events: Events, dt: number)
-	state.biteCooldown = math.max(state.biteCooldown - dt, 0)
-	if state.biteCooldown > 0 then
-		return
-	end
-	local target = nearestEnemyInReach(state)
-	if not target then
-		return
-	end
-	state.biteCooldown = Run.bite.cooldownSeconds
-	target.health -= Run.bite.damage
-	events.bitten = target.id
-	if target.health <= 0 then
-		remove(state, events, target, "defeated")
-		local morsel = add(state, events, FOOD, target.x, target.z)
-		morsel.value = target.value
 	end
 end
 
@@ -280,17 +197,16 @@ function ArenaSim.step(
 	dt: number,
 	random: Random
 ): Events
-	local events = newEvents()
+	local events = ArenaState.newEvents()
+	if ArenaSim.isFrozen(state) then
+		return events
+	end
 	state.elapsed += dt
 	trackPlayer(state, input, dt)
 	replenish(state, events, biome, dt, random)
-	for _, entity in state.entities do
-		if entity.kind ~= FOOD then
-			wander(entity, biome.arenaRadius * 0.95, dt, random)
-		end
-	end
-	eat(state, events)
-	bite(state, events, dt)
+	moveEntities(state, biome, dt, random)
+	eat(state, events, random)
+	Combat.step(state, events, dt)
 	return events
 end
 

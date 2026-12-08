@@ -13,6 +13,35 @@ export type RunProgress = {
 	size: number,
 	gained: number,
 	bitten: number?,
+	level: number,
+	xp: number,
+	xpToNext: number,
+}
+
+export type MutationChoice = {
+	id: string,
+	nextLevel: number,
+}
+
+export type MutationOffer = {
+	runId: number,
+	level: number,
+	choices: { MutationChoice },
+}
+
+-- Lo que el cliente necesita saber de la build para mostrarla y moverse.
+export type RunBuild = {
+	runId: number,
+	owned: { [string]: number },
+	dashCooldown: number,
+	glideFallSpeed: number,
+	venomRadius: number,
+	pulseRadius: number,
+}
+
+export type CombatEffects = {
+	shots: { number },
+	pulsed: boolean,
 }
 
 export type SpawnedEntity = {

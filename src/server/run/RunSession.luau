@@ -1,5 +1,5 @@
 --!strict
--- Una run de un jugador: avanza la simulación y publica lo que cambió.
+-- Una run de un jugador: avanza la simulación y refleja el resultado en su personaje.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,10 +8,10 @@ local Biomes = require(Shared.config.Biomes)
 local CharacterConfig = require(Shared.config.Character)
 local Run = require(Shared.config.Run)
 local ArenaSim = require(Shared.logic.ArenaSim)
-local Snapshot = require(Shared.logic.Snapshot)
+local ArenaState = require(Shared.logic.ArenaState)
+local Leveling = require(Shared.logic.Leveling)
 local Payloads = require(Shared.net.Payloads)
-local Remotes = require(Shared.net.Remotes)
-local ServerNet = require(script.Parent.Parent.net.ServerNet)
+local RunPublisher = require(script.Parent.RunPublisher)
 
 export type RunSession = {
 	player: Player,
@@ -19,9 +19,11 @@ export type RunSession = {
 	slot: number,
 	origin: Vector3,
 	status: Payloads.RunStatus,
-	state: ArenaSim.State?,
+	state: ArenaState.State?,
 	random: Random,
 	snapshotTimer: number,
+	-- Número de la última oferta enviada, para no repetirla.
+	sentOffer: number,
 }
 
 local RunSessionModule = {}
@@ -37,48 +39,29 @@ local function roll(session: RunSession): () -> number
 end
 
 local function publishState(session: RunSession)
-	local payload: Payloads.RunState = {
+	RunPublisher.state(session.player, {
 		status = session.status,
 		runId = session.runId,
 		origin = session.origin,
-	}
-	ServerNet.send(Remotes.runState, session.player, payload)
+	})
 end
 
-local function publishEntities(session: RunSession, events: ArenaSim.Events)
-	if #events.spawned == 0 and #events.removed == 0 then
-		return
+-- Velocidad según la build; durante la pausa el bicho no se mueve.
+local function applyMovement(session: RunSession, state: ArenaState.State)
+	local character = session.player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		local frozen = ArenaSim.isFrozen(state)
+		humanoid.WalkSpeed = if frozen then 0 else state.stats.walkSpeed
+		humanoid.JumpPower = if frozen then 0 else CharacterConfig.jumpPower
 	end
-	local spawned: { Payloads.SpawnedEntity } = {}
-	for _, entity in events.spawned do
-		table.insert(spawned, { id = entity.id, kind = entity.kind, x = entity.x, z = entity.z })
-	end
-	local payload: Payloads.EntityChanges = {
-		runId = session.runId,
-		spawned = spawned,
-		removed = events.removed,
-	}
-	ServerNet.send(Remotes.entityChanges, session.player, payload)
 end
 
-local function publishProgress(session: RunSession, size: number, events: ArenaSim.Events)
-	if events.gained == 0 and not events.bitten then
-		return
-	end
-	local progress: Payloads.RunProgress =
-		{ size = size, gained = events.gained, bitten = events.bitten }
-	ServerNet.send(Remotes.runProgress, session.player, progress)
-end
-
-local function publishSnapshot(session: RunSession, state: ArenaSim.State)
-	local positions = {}
-	for _, entity in state.entities do
-		if entity.kind ~= ArenaSim.foodKind then
-			table.insert(positions, { id = entity.id, x = entity.x, z = entity.z })
-		end
-	end
-	for _, packet in Snapshot.encode(state.elapsed, positions) do
-		ServerNet.send(Remotes.entitySnapshot, session.player, packet)
+local function publishOffer(session: RunSession, state: ArenaState.State)
+	if state.offer and state.offerSerial ~= session.sentOffer then
+		session.sentOffer = state.offerSerial
+		applyMovement(session, state)
+		RunPublisher.offer(session.player, session.runId, state)
 	end
 end
 
@@ -97,20 +80,28 @@ function RunSessionModule.new(
 		state = nil,
 		random = Random.new(),
 		snapshotTimer = 0,
+		sentOffer = 0,
 	}
 	publishState(session)
 	return session
 end
 
 -- El cliente ya armó la arena: se mueve el personaje y arranca la simulación.
-function RunSessionModule.activate(session: RunSession, character: Model)
-	local state, events = ArenaSim.new(biome(), roll(session))
+function RunSessionModule.activate(
+	session: RunSession,
+	character: Model,
+	evolution: { [string]: number }
+)
+	local state, events = ArenaSim.new(biome(), evolution, roll(session))
 	session.state = state
 	session.status = "active"
 	character:PivotTo(CFrame.new(session.origin + Vector3.new(0, 3, 0)))
 	character:SetAttribute(CharacterConfig.sizeAttribute, 0)
+	applyMovement(session, state)
 	publishState(session)
-	publishEntities(session, events)
+	RunPublisher.entities(session.player, session.runId, events)
+	RunPublisher.build(session.player, session.runId, state)
+	RunPublisher.progress(session.player, state, events)
 end
 
 local function readInput(session: RunSession): ArenaSim.Input?
@@ -120,28 +111,45 @@ local function readInput(session: RunSession): ArenaSim.Input?
 		return nil
 	end
 	local offset = root.Position - session.origin
-	return { x = offset.X, z = offset.Z, walkSpeed = Run.baseWalkSpeed }
+	return { x = offset.X, z = offset.Z }
+end
+
+local function publishStep(session: RunSession, state: ArenaState.State, events: ArenaState.Events)
+	RunPublisher.entities(session.player, session.runId, events)
+	if events.gained > 0 then
+		local character = session.player.Character :: Model
+		character:SetAttribute(CharacterConfig.sizeAttribute, state.size)
+	end
+	if events.gained > 0 or events.bitten then
+		RunPublisher.progress(session.player, state, events)
+	end
+	RunPublisher.effects(session.player, events)
+	publishOffer(session, state)
 end
 
 function RunSessionModule.step(session: RunSession, dt: number)
 	local state = session.state
 	local input = state and readInput(session)
-	if not state or not input then
+	if not state or not input or ArenaSim.isFrozen(state) then
 		return
 	end
-	local events = ArenaSim.step(state, biome(), input, dt, roll(session))
-	if events.gained > 0 then
-		local character = session.player.Character :: Model
-		character:SetAttribute(CharacterConfig.sizeAttribute, state.size)
-	end
-	publishEntities(session, events)
-	publishProgress(session, state.size, events)
+	publishStep(session, state, ArenaSim.step(state, biome(), input, dt, roll(session)))
 
 	session.snapshotTimer += dt
 	if session.snapshotTimer >= 1 / Run.snapshotRate then
 		session.snapshotTimer %= 1 / Run.snapshotRate
-		publishSnapshot(session, state)
+		RunPublisher.snapshot(session.player, state)
 	end
+end
+
+function RunSessionModule.choose(session: RunSession, id: string)
+	local state = session.state
+	if not state or not Leveling.choose(state, id, roll(session)) then
+		return
+	end
+	applyMovement(session, state)
+	RunPublisher.build(session.player, session.runId, state)
+	publishOffer(session, state)
 end
 
 -- Avisa al cliente que vuelve al hub.

@@ -23,6 +23,16 @@ Run.bite = {
 	cooldownSeconds = 0.45,
 }
 
+-- Impulso de las alas.
+Run.dash = {
+	speed = 80,
+	seconds = 0.18,
+}
+
+Run.pollenRange = 36
+Run.magnetPullSpeed = 34
+Run.mutationChoices = 3
+
 Run.foodPerSecond = 3
 -- Primeros bocados justo delante del jugador (primer bocado antes de 10 s).
 Run.starterFoodDistances = { 7, 11, 15, 19 }

@@ -16,7 +16,7 @@ local MutationDraft = {}
 local function eligible(owned: { [string]: number }): { Mutations.Mutation }
 	local pool = {}
 	for _, mutation in Mutations.list do
-		if (owned[mutation.id] or 0) < Mutations.maxLevel then
+		if mutation.enabled and (owned[mutation.id] or 0) < Mutations.maxLevel then
 			table.insert(pool, mutation)
 		end
 	end

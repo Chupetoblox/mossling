@@ -15,6 +15,8 @@ local RunController = {}
 RunController.name = "RunController"
 RunController.stateChanged = Signal.new() :: Signal.Signal<Payloads.RunState>
 RunController.progressed = Signal.new() :: Signal.Signal<Payloads.RunProgress>
+RunController.offered = Signal.new() :: Signal.Signal<Payloads.MutationOffer>
+RunController.buildChanged = Signal.new() :: Signal.Signal<Payloads.RunBuild>
 
 local current: Payloads.RunState = {
 	status = "hub",
@@ -38,7 +40,17 @@ function RunController.confirmArena(runId: number)
 	ClientNet.send(Remotes.arenaReady, runId)
 end
 
+function RunController.chooseMutation(id: string)
+	ClientNet.send(Remotes.chooseMutation, id)
+end
+
 function RunController.init()
+	ClientNet.listen(Remotes.mutationOffer, function(offer: Payloads.MutationOffer)
+		RunController.offered.fire(offer)
+	end)
+	ClientNet.listen(Remotes.runBuild, function(build: Payloads.RunBuild)
+		RunController.buildChanged.fire(build)
+	end)
 	ClientNet.listen(Remotes.runState, function(state: Payloads.RunState)
 		current = state
 		RunController.stateChanged.fire(state)

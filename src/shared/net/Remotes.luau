@@ -32,12 +32,18 @@ Remotes.purchaseUpgrade = toServer("PurchaseUpgrade", 5, 3)
 Remotes.startRun = toServer("StartRun", 2, 0.5)
 Remotes.arenaReady = toServer("ArenaReady", 2, 0.5)
 Remotes.leaveRun = toServer("LeaveRun", 2, 0.5)
+Remotes.chooseMutation = toServer("ChooseMutation", 4, 3)
 
 -- Server -> cliente.
 Remotes.profileUpdated = toClient("ProfileUpdated")
 Remotes.runState = toClient("RunState")
 Remotes.runProgress = toClient("RunProgress")
 Remotes.entityChanges = toClient("EntityChanges")
+Remotes.mutationOffer = toClient("MutationOffer")
+Remotes.runBuild = toClient("RunBuild")
+-- Puramente visual: si se pierde no importa.
+Remotes.combatEffects =
+	{ name = "CombatEffects", className = "UnreliableRemoteEvent" } :: Definition
 -- Posiciones: se pueden perder, la siguiente las corrige.
 Remotes.entitySnapshot =
 	{ name = "EntitySnapshot", className = "UnreliableRemoteEvent" } :: Definition
@@ -48,10 +54,14 @@ Remotes.all = {
 	Remotes.startRun,
 	Remotes.arenaReady,
 	Remotes.leaveRun,
+	Remotes.chooseMutation,
 	Remotes.profileUpdated,
 	Remotes.runState,
 	Remotes.runProgress,
 	Remotes.entityChanges,
+	Remotes.mutationOffer,
+	Remotes.runBuild,
+	Remotes.combatEffects,
 	Remotes.entitySnapshot,
 } :: { Definition }
 
