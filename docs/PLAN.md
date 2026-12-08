@@ -8,7 +8,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 
 | # | Phase | Delivers | Status |
 |---|---|---|---|
-| 0 | Foundation | Rokit toolchain, Rojo project, boot order, typed and rate-limited remotes, ProfileStore with versioned schema, config modules, Lune tests, GitHub Actions CI | pending |
+| 0 | Foundation | Rokit toolchain, Rojo project, boot order, typed and rate-limited remotes, ProfileStore with versioned schema, config modules, Lune tests, GitHub Actions CI | done |
 | 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | pending |
 | 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | pending |
 | 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | pending |
@@ -22,6 +22,9 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Test runner: Lune instead of TestEZ, so pure-logic specs run headless in CI.
 - Pure logic lives in `src/shared` without Roblox API dependencies so Lune can require it.
 - Work happens on `feature/foundation-vertical-slice`, branched from `develop`.
+- Strict mode is enforced with `luau-lsp analyze` (local and CI), not only declared.
+- `src/shared` modules use relative string requires, which resolve both in Roblox and in Lune.
+- Studio has its own data store (`PlayerDataStudio`) so playtests never touch live data.
 
 ## Setup status
 
@@ -29,7 +32,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - [x] Branch created from `develop`.
 - [x] `CLAUDE.md`.
 - [x] `Roblox_Studio` MCP registered at user scope; server answers a `tools/list` probe.
-- [ ] Session restart so the MCP tools load, then verify by listing Workspace.
+- [x] Session restart so the MCP tools load; Workspace listed through the MCP.
 
 ## Reference notes
 
@@ -40,3 +43,15 @@ Lighting Untextured Art in Roblox.
 
 `vip-locked` (skipped, use Creator Docs): Game Feel and Juice, Player Data Saving, Lighting Presets,
 Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
+
+## Verification log
+
+- Phase 0: format, lint, type check, 28 specs and build pass. Studio playtest: both sides boot,
+  profile snapshot round-trips, invalid purchase payloads are ignored, a burst of 30 requests is cut
+  to 3 by the rate limiter.
+
+## Open items
+
+- Persistence across sessions needs a published place with Studio API access (see `DEVELOPMENT.md`).
+- Rojo plugin is installed and `rojo serve` answers; connecting it is a manual click in Studio.
+- CI has not run yet: it will on the first push, which waits for approval.

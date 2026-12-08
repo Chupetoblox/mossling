@@ -22,16 +22,17 @@ Lune (headless unit tests) · ProfileStore (data, session locking). Tool version
 
 ## Commands
 
-Available once phase 0 is done (see `docs/PLAN.md`).
+Setup, sync and architecture details: `docs/DEVELOPMENT.md`.
 
 | Task | Command |
 |---|---|
 | Install tools | `rokit install` |
-| Install packages | `wally install` |
+| Install packages | `wally install`, then `rojo sourcemap default.project.json -o sourcemap.json` and `wally-package-types --sourcemap sourcemap.json ServerPackages/` |
 | Live sync to Studio | `rojo serve` (then Connect in the Studio Rojo plugin) |
-| Build place file | `rojo build -o mossling.rbxl` |
-| Format / check | `stylua src tests` / `stylua --check src tests` |
-| Lint | `selene src tests` |
+| Build place file | `rojo build default.project.json -o mossling.rbxl` |
+| Format / check | `stylua src tests scripts` / `stylua --check src tests scripts` |
+| Lint | `selene src tests scripts` |
+| Type check | `lune run scripts/analyze` |
 | Unit tests | `lune run tests/run` |
 
 ## Layout
