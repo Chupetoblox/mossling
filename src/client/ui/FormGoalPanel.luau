@@ -1,5 +1,6 @@
 --!strict
 -- Meta de la run: silueta de la próxima forma que se destapa al llegar a su Size.
+-- Sin el nombre: no saber qué es invita a seguir jugando.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -63,7 +64,7 @@ end
 
 local function progressBar(parent: Instance): Frame
 	local track = Widgets.panel(parent, UDim2.new(1, -24, 0, 18), Theme.colors.cocoa)
-	track.Position = UDim2.fromOffset(12, 196)
+	track.Position = UDim2.fromOffset(12, 176)
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BorderSizePixel = 0
@@ -73,7 +74,7 @@ local function progressBar(parent: Instance): Frame
 end
 
 function FormGoalPanel.create(parent: Instance): FormGoalPanel
-	local card = Widgets.panel(parent, UDim2.fromOffset(170, 226), Theme.colors.cream)
+	local card = Widgets.panel(parent, UDim2.fromOffset(170, 206), Theme.colors.cream)
 	card.AnchorPoint = Vector2.new(0, 0.5)
 	card.Position = UDim2.new(0, 16, 0.42, 0)
 	round(card, 24)
@@ -84,8 +85,7 @@ function FormGoalPanel.create(parent: Instance): FormGoalPanel
 	local title = line(card, 22, 10)
 	local picture = portrait(card, goal.id)
 	local mystery = line(card, 52, 60)
-	local name = line(card, 22, 146)
-	local counter = line(card, 22, 170)
+	local counter = line(card, 22, 148)
 	local fill = progressBar(card)
 	local pulse = TweenService:Create(
 		scale,
@@ -110,7 +110,6 @@ function FormGoalPanel.create(parent: Instance): FormGoalPanel
 		picture.ImageColor3 = if unlocked then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
 		mystery.Text = if unlocked then "" else "?"
 		mystery.TextColor3 = Theme.colors.honey
-		name.Text = goal.displayName
 		counter.Text = if unlocked then "★" else `Size {size} / {goal.requiredSize}`
 		fill.BackgroundColor3 = if unlocked then Theme.colors.leaf else Theme.colors.honey
 		TweenService:Create(fill, TweenInfo.new(0.2), { Size = UDim2.fromScale(fraction, 1) })
