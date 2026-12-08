@@ -1,0 +1,42 @@
+# Phase 0 + vertical slice — plan
+
+Full task and acceptance criteria: `C:\Dev\Vault\Vault\Task\mossling-fase0-vertical-slice.md`.
+
+## Phases
+
+Each phase ends with a Studio playtest (clean Output, screenshots) and small commits.
+
+| # | Phase | Delivers | Status |
+|---|---|---|---|
+| 0 | Foundation | Rokit toolchain, Rojo project, boot order, typed and rate-limited remotes, ProfileStore with versioned schema, config modules, Lune tests, GitHub Actions CI | pending |
+| 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | pending |
+| 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | pending |
+| 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | pending |
+| 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | pending |
+| 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | pending |
+| 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | pending |
+| 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | pending |
+
+## Decisions
+
+- Test runner: Lune instead of TestEZ, so pure-logic specs run headless in CI.
+- Pure logic lives in `src/shared` without Roblox API dependencies so Lune can require it.
+- Work happens on `feature/foundation-vertical-slice`, branched from `develop`.
+
+## Setup status
+
+- [x] Mandatory reading.
+- [x] Branch created from `develop`.
+- [x] `CLAUDE.md`.
+- [x] `Roblox_Studio` MCP registered at user scope; server answers a `tools/list` probe.
+- [ ] Session restart so the MCP tools load, then verify by listing Workspace.
+
+## Reference notes
+
+Used: Viral Game Anatomy, Pricing Curves and Upgrade Costs, Session Locking and Profile Libraries,
+Data Schema Design and Migrations, Project Structure and Bootstrapping, Server Authority and
+Validation, RemoteEvents/Unreliable Remotes, Interest Management, Snapshot Interpolation,
+Lighting Untextured Art in Roblox.
+
+`vip-locked` (skipped, use Creator Docs): Game Feel and Juice, Player Data Saving, Lighting Presets,
+Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
