@@ -44,6 +44,12 @@ export type CombatEffects = {
 	pulsed: boolean,
 }
 
+export type Metamorphosis = {
+	runId: number,
+	formId: string,
+	seconds: number,
+}
+
 export type SpawnedEntity = {
 	id: number,
 	kind: number,

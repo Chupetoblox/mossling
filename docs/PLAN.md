@@ -11,7 +11,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 0 | Foundation | Rokit toolchain, Rojo project, boot order, typed and rate-limited remotes, ProfileStore with versioned schema, config modules, Lune tests, GitHub Actions CI | done |
 | 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | done |
 | 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | done |
-| 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | pending |
+| 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | done |
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | pending |
 | 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | pending |
 | 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | meadow and lighting first pass done |
@@ -34,6 +34,8 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Shell is excluded from the draft (`enabled = false`) until enemies deal damage in phase 4, leaving seven working mutations.
 - The arena freezes while a mutation card is open; the server only accepts a choice that is part of its own offer.
 - Dash is client movement; the server grants it a matching distance allowance that recharges with the dash cooldown.
+- The chrysalis is the transition itself, not a playable form: larva → cocoon → ladybug at Size 60. The server freezes the arena for the cinematic and applies the adult bonus (speed +10%, bite +25%) when it ends.
+- Audio comes from the Pro Sound Effects library available in Roblox (`config/Audio.luau`).
 
 ## Setup status
 
@@ -70,6 +72,10 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
   pulse, magnet, glide and dash observed; leaving restores movement. Cards checked on a simulated
   Galaxy A06. About 49 FPS on the development PC. The default `Animate` script was still being injected
   since phase 0; it is now overridden from `StarterCharacterScripts`.
+
+- Phase 3: 50 specs. Studio playtest on desktop and a simulated Galaxy A06: cocoon and reveal, cards held
+  until the cinematic ends, camera, scenery and controls restored afterwards and when leaving halfway.
+  A bot reaches the metamorphosis in about 1 minute. The two sounds load, but nobody has listened to them yet.
 
 ## Open items
 

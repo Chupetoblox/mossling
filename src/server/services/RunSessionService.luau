@@ -68,6 +68,7 @@ local function leave(player: Player)
 	if character then
 		character:PivotTo(CFrame.new(0, Run.surfaceHeight + 3, 0))
 		character:SetAttribute(CharacterConfig.sizeAttribute, 0)
+		character:SetAttribute(CharacterConfig.formAttribute, "larva")
 		restoreMovement(character)
 	end
 	RunSession.close(session)

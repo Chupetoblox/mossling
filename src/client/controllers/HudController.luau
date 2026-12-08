@@ -12,6 +12,7 @@ local Theme = require(script.Parent.Parent.ui.Theme)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
 local XpBar = require(script.Parent.Parent.ui.XpBar)
 local LevelUpController = require(script.Parent.LevelUpController)
+local MetamorphosisController = require(script.Parent.MetamorphosisController)
 local RunController = require(script.Parent.RunController)
 
 local HudController = {}
@@ -98,8 +99,18 @@ function HudController.start()
 	RunController.stateChanged.connect(function(state)
 		showState(hud, state.status)
 	end)
+	-- El HUD se esconde con las cartas y durante la cinemática.
+	local cards, cinematic = false, false
+	local function refreshVisibility()
+		hud.screen.Enabled = not cards and not cinematic
+	end
 	LevelUpController.openChanged.connect(function(open)
-		hud.screen.Enabled = not open
+		cards = open
+		refreshVisibility()
+	end)
+	MetamorphosisController.playingChanged.connect(function(playing)
+		cinematic = playing
+		refreshVisibility()
 	end)
 	RunController.progressed.connect(function(progress)
 		showGain(hud, progress)

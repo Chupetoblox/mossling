@@ -71,6 +71,10 @@ function RunPublisher.build(player: Player, runId: number, state: ArenaState.Sta
 	ServerNet.send(Remotes.runBuild, player, payload)
 end
 
+function RunPublisher.metamorphosis(player: Player, payload: Payloads.Metamorphosis)
+	ServerNet.send(Remotes.metamorphosis, player, payload)
+end
+
 -- Enemigos y bocados en movimiento.
 function RunPublisher.snapshot(player: Player, state: ArenaState.State)
 	local positions = {}

@@ -58,7 +58,7 @@ local function applyMovement(session: RunSession, state: ArenaState.State)
 end
 
 local function publishOffer(session: RunSession, state: ArenaState.State)
-	if state.offer and state.offerSerial ~= session.sentOffer then
+	if state.offer and state.metamorphosis == 0 and state.offerSerial ~= session.sentOffer then
 		session.sentOffer = state.offerSerial
 		applyMovement(session, state)
 		RunPublisher.offer(session.player, session.runId, state)
@@ -97,6 +97,7 @@ function RunSessionModule.activate(
 	session.status = "active"
 	character:PivotTo(CFrame.new(session.origin + Vector3.new(0, 3, 0)))
 	character:SetAttribute(CharacterConfig.sizeAttribute, 0)
+	character:SetAttribute(CharacterConfig.formAttribute, state.formId)
 	applyMovement(session, state)
 	publishState(session)
 	RunPublisher.entities(session.player, session.runId, events)
@@ -114,6 +115,23 @@ local function readInput(session: RunSession): ArenaSim.Input?
 	return { x = offset.X, z = offset.Z }
 end
 
+-- La forma se replica al empezar: el cliente propio la disfraza hasta revelarla.
+local function publishForm(session: RunSession, state: ArenaState.State, events: ArenaState.Events)
+	local formId = events.evolving
+	if formId then
+		local character = session.player.Character :: Model
+		character:SetAttribute(CharacterConfig.formAttribute, formId)
+		applyMovement(session, state)
+		RunPublisher.metamorphosis(session.player, {
+			runId = session.runId,
+			formId = formId,
+			seconds = state.metamorphosis,
+		})
+	elseif events.evolved then
+		applyMovement(session, state)
+	end
+end
+
 local function publishStep(session: RunSession, state: ArenaState.State, events: ArenaState.Events)
 	RunPublisher.entities(session.player, session.runId, events)
 	if events.gained > 0 then
@@ -124,13 +142,14 @@ local function publishStep(session: RunSession, state: ArenaState.State, events:
 		RunPublisher.progress(session.player, state, events)
 	end
 	RunPublisher.effects(session.player, events)
+	publishForm(session, state, events)
 	publishOffer(session, state)
 end
 
 function RunSessionModule.step(session: RunSession, dt: number)
 	local state = session.state
 	local input = state and readInput(session)
-	if not state or not input or ArenaSim.isFrozen(state) then
+	if not state or not input then
 		return
 	end
 	publishStep(session, state, ArenaSim.step(state, biome(), input, dt, roll(session)))

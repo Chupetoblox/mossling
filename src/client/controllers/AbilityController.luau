@@ -12,6 +12,7 @@ local Payloads = require(Shared.net.Payloads)
 local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
+local MetamorphosisController = require(script.Parent.MetamorphosisController)
 local RunController = require(script.Parent.RunController)
 
 local AbilityController = {}
@@ -23,6 +24,7 @@ local dashCooldown = 0
 local glideFallSpeed = 0
 local readyAt = 0
 local button: TextButton? = nil
+local screen: ScreenGui? = nil
 
 local function body(): (Humanoid?, BasePart?)
 	local character = player.Character
@@ -89,6 +91,11 @@ end
 
 function AbilityController.init()
 	RunController.buildChanged.connect(apply)
+	MetamorphosisController.playingChanged.connect(function(playing)
+		if screen then
+			screen.Enabled = not playing
+		end
+	end)
 	RunController.stateChanged.connect(function(state)
 		if state.status ~= "active" then
 			dashCooldown, glideFallSpeed, readyAt = 0, 0, 0
@@ -97,9 +104,10 @@ function AbilityController.init()
 end
 
 function AbilityController.start()
-	local screen = Screen.create("Abilities", 2)
+	local gui = Screen.create("Abilities", 2)
+	screen = gui
 	local size = UDim2.fromOffset(110, 110)
-	local created = Widgets.button(screen, "Dash", size, Theme.colors.leaf, dash)
+	local created = Widgets.button(gui, "Dash", size, Theme.colors.leaf, dash)
 	-- Encima del botón de salto táctil.
 	created.AnchorPoint = Vector2.new(1, 1)
 	created.Position = UDim2.new(1, -40, 1, -200)

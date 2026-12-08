@@ -67,6 +67,28 @@ local function onState(state: Payloads.RunState)
 	end
 end
 
+-- Esconde lo que taparía una toma cercana; devuelve cómo volver a mostrarlo.
+function WorldController.clearAround(center: Vector3, radius: number): () -> ()
+	local hidden: { BasePart } = {}
+	local descendants: { Instance } = if scene then scene:GetDescendants() else {}
+	for _, part in descendants do
+		if part:IsA("BasePart") then
+			local offset = part.Position - center
+			local reach = radius + math.max(part.Size.X, part.Size.Z) / 2
+			local standsUp = offset.Y + part.Size.Magnitude / 2 > 1.5
+			if standsUp and Vector3.new(offset.X, 0, offset.Z).Magnitude < reach then
+				part.LocalTransparencyModifier = 1
+				table.insert(hidden, part)
+			end
+		end
+	end
+	return function()
+		for _, part in hidden do
+			part.LocalTransparencyModifier = 0
+		end
+	end
+end
+
 function WorldController.init()
 	RunController.stateChanged.connect(onState)
 end

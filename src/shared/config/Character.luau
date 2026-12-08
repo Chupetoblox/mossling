@@ -9,5 +9,7 @@ Character.jumpPower = 58
 Character.respawnSeconds = 2
 -- Atributo del personaje con el Size actual (lo escribe solo el server).
 Character.sizeAttribute = "BugSize"
+-- Forma actual del bicho (lo escribe solo el server).
+Character.formAttribute = "BugForm"
 
 return Character

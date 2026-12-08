@@ -18,6 +18,7 @@ local modules: { Bootstrap.Module } = {
 	require(client.controllers.CombatController) :: Bootstrap.Module,
 	require(client.controllers.LevelUpController) :: Bootstrap.Module,
 	require(client.controllers.AbilityController) :: Bootstrap.Module,
+	require(client.controllers.MetamorphosisController) :: Bootstrap.Module,
 	require(client.controllers.HudController) :: Bootstrap.Module,
 }
 

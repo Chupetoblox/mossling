@@ -11,6 +11,7 @@ local Remotes = require(Shared.net.Remotes)
 local ClientNet = require(script.Parent.Parent.net.ClientNet)
 local AttackEffects = require(script.Parent.Parent.view.AttackEffects)
 local EntityController = require(script.Parent.EntityController)
+local MetamorphosisController = require(script.Parent.MetamorphosisController)
 local RunController = require(script.Parent.RunController)
 
 local CombatController = {}
@@ -20,6 +21,7 @@ CombatController.name = "CombatController"
 local venomRadius = 0
 local pulseRadius = 0
 local aura: Part? = nil
+local cinematic = false
 
 local function bugPosition(): Vector3?
 	local character = Players.LocalPlayer.Character
@@ -45,7 +47,7 @@ end
 
 local function followAura()
 	local origin = bugPosition()
-	if venomRadius <= 0 or not origin then
+	if venomRadius <= 0 or not origin or cinematic then
 		if aura then
 			aura:Destroy()
 			aura = nil
@@ -61,6 +63,9 @@ end
 
 function CombatController.init()
 	ClientNet.listen(Remotes.combatEffects, show)
+	MetamorphosisController.playingChanged.connect(function(playing)
+		cinematic = playing
+	end)
 	RunController.buildChanged.connect(function(build)
 		venomRadius, pulseRadius = build.venomRadius, build.pulseRadius
 	end)

@@ -2,6 +2,7 @@
 -- Estado de una arena y las operaciones sobre sus entidades.
 
 local Enemies = require("../config/Enemies")
+local Forms = require("../config/Forms")
 local MutationDraft = require("./MutationDraft")
 local Stats = require("./Stats")
 
@@ -35,6 +36,9 @@ export type Events = {
 	-- Enemigos alcanzados por proyectiles de polen.
 	shots: { number },
 	pulsed: boolean,
+	-- Empieza una metamorfosis hacia esta forma, o acaba de terminar.
+	evolving: Forms.FormId?,
+	evolved: boolean,
 }
 
 export type State = {
@@ -61,6 +65,9 @@ export type State = {
 	offerSerial: number,
 	evolution: { [string]: number },
 	stats: Stats.Stats,
+	formId: Forms.FormId,
+	-- Segundos que faltan de la metamorfosis en curso (0 = ninguna).
+	metamorphosis: number,
 }
 
 local MAX_ID = 65535
@@ -102,11 +109,20 @@ function ArenaState.new(evolution: { [string]: number }): State
 		offerSerial = 0,
 		evolution = evolution,
 		stats = Stats.resolve({}, 1, 1, evolution),
+		formId = "larva",
+		metamorphosis = 0,
 	}
 end
 
 function ArenaState.newEvents(): Events
-	return { spawned = {}, removed = {}, gained = 0, shots = {}, pulsed = false }
+	return {
+		spawned = {},
+		removed = {},
+		gained = 0,
+		shots = {},
+		pulsed = false,
+		evolved = false,
+	}
 end
 
 function ArenaState.add(state: State, events: Events, kind: number, x: number, z: number): Entity

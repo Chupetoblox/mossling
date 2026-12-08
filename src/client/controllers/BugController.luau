@@ -13,6 +13,7 @@ local Rig = require(script.Parent.Parent.view.Rig)
 local RunController = require(script.Parent.RunController)
 
 type Bug = {
+	form: string,
 	rig: Rig.Rig,
 	scale: number,
 	phase: number,
@@ -24,16 +25,39 @@ local BugController = {}
 BugController.name = "BugController"
 
 local bugs: { [Player]: Bug } = {}
+-- Durante la cinemática el bicho propio puede mostrarse como otra forma u ocultarse.
+local disguised: string? = nil
 
-local function acquire(player: Player): Bug
+local function shownForm(player: Player, character: Model): string
+	if player == Players.LocalPlayer and disguised then
+		return disguised
+	end
+	local form = character:GetAttribute(CharacterConfig.formAttribute)
+	return if type(form) == "string" then form else "larva"
+end
+
+local function create(player: Player, form: string): Bug
+	local pieces = if form == "ladybug" then Models.ladybug() else Models.larva()
+	local rig = Rig.build(`Bug_{player.UserId}`, pieces)
+	return { rig = rig, form = form, scale = 1, phase = 0, punch = 0 }
+end
+
+-- Reconstruye el modelo si cambió la forma, conservando tamaño y animación.
+local function acquire(player: Player, form: string): Bug
 	local bug = bugs[player]
 	if not bug then
-		local rig = Rig.build(`Bug_{player.UserId}`, Models.larva())
-		rig.model.Parent = workspace
-		bug = { rig = rig, scale = 1, phase = 0, punch = 0 }
+		bug = create(player, form)
+		bugs[player] = bug
+	elseif bug.form ~= form and form ~= "hidden" then
+		local replacement = create(player, form)
+		replacement.scale, replacement.phase, replacement.punch = bug.scale, bug.phase, bug.punch
+		bug.rig.model:Destroy()
+		bug = replacement
 		bugs[player] = bug
 	end
-	return bug
+	local current = bug :: Bug
+	current.rig.model.Parent = if form == "hidden" then nil else workspace
+	return current
 end
 
 -- Squash & stretch: rebote al caminar y pulso al comer.
@@ -61,10 +85,36 @@ local function render(dt: number)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
-			pose(acquire(player), root, dt, parts, cframes)
+			local form = shownForm(player, character :: Model)
+			pose(acquire(player, form), root, dt, parts, cframes)
 		end
 	end
 	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+function BugController.disguise(form: string?)
+	disguised = form
+end
+
+-- Rebote grande, para la revelación.
+function BugController.pop()
+	local bug = bugs[Players.LocalPlayer]
+	if bug then
+		bug.punch = 1
+		bug.scale *= 1.35
+	end
+end
+
+-- Punto del suelo bajo el bicho propio y su escala actual.
+function BugController.anchor(): (CFrame?, number)
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local bug = bugs[Players.LocalPlayer]
+	if not root or not bug then
+		return nil, 1
+	end
+	local ground = CharacterConfig.hitboxSize.Y / 2 + CharacterConfig.hipHeight
+	return root.CFrame * CFrame.new(0, -ground, 0), bug.scale
 end
 
 function BugController.init()

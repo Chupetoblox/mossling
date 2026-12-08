@@ -29,6 +29,15 @@ function Progression.visualScale(size: number): number
 	return curve.minScale + (curve.maxScale - curve.minScale) * progress
 end
 
+function Progression.formById(id: Forms.FormId): Forms.Form
+	for _, form in Forms.ordered do
+		if form.id == id then
+			return form
+		end
+	end
+	return Forms.ordered[1]
+end
+
 function Progression.formForSize(size: number): Forms.Form
 	local result = Forms.ordered[1]
 	for _, form in Forms.ordered do

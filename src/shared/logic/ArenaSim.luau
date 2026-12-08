@@ -8,6 +8,7 @@ local Run = require("../config/Run")
 local ArenaState = require("./ArenaState")
 local Combat = require("./Combat")
 local Leveling = require("./Leveling")
+local Metamorphosis = require("./Metamorphosis")
 local Progression = require("./Progression")
 
 type State = ArenaState.State
@@ -47,9 +48,9 @@ function ArenaSim.new(
 	return state, events
 end
 
--- Mientras se elige una carta, la arena queda quieta.
+-- Mientras se elige una carta o dura la metamorfosis, la arena queda quieta.
 function ArenaSim.isFrozen(state: State): boolean
-	return state.offer ~= nil
+	return state.offer ~= nil or state.metamorphosis > 0
 end
 
 -- Distancia extra que puede dar un impulso; se recarga al ritmo de su cooldown.
@@ -198,6 +199,10 @@ function ArenaSim.step(
 	random: Random
 ): Events
 	local events = ArenaState.newEvents()
+	if state.metamorphosis > 0 then
+		Metamorphosis.tick(state, events, dt)
+		return events
+	end
 	if ArenaSim.isFrozen(state) then
 		return events
 	end
@@ -207,6 +212,7 @@ function ArenaSim.step(
 	moveEntities(state, biome, dt, random)
 	eat(state, events, random)
 	Combat.step(state, events, dt)
+	Metamorphosis.begin(state, events)
 	return events
 end
 

@@ -27,7 +27,8 @@ return {
 	end,
 	["form follows the size thresholds"] = function()
 		harness.equal(Progression.formForSize(0).id, "larva")
-		harness.equal(Progression.formForSize(45).id, "chrysalis")
+		harness.equal(Progression.formForSize(59).id, "larva")
+		harness.equal(Progression.formForSize(60).id, "ladybug")
 		harness.equal(Progression.formForSize(500).id, "ladybug")
 	end,
 }

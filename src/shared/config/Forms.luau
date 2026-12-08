@@ -1,13 +1,16 @@
 --!strict
 -- Formas evolutivas de la línea mariquita y su umbral de Size.
+-- La crisálida no es una forma jugable: es la transición entre estas dos.
 
-export type FormId = "larva" | "chrysalis" | "ladybug"
+export type FormId = "larva" | "ladybug"
 
 export type Form = {
 	id: FormId,
 	displayName: string,
 	requiredSize: number,
-	-- ADN por segundo base cuando la forma vive en el terrario (0 = no se guarda).
+	damageMultiplier: number,
+	speedMultiplier: number,
+	-- ADN por segundo base cuando la forma vive en el terrario.
 	terrariumDnaPerSecond: number,
 	-- Bonus de ADN al terminar la run en esta forma.
 	runDnaBonus: number,
@@ -21,20 +24,17 @@ Forms.ordered = {
 		id = "larva",
 		displayName = "Larva",
 		requiredSize = 0,
+		damageMultiplier = 1,
+		speedMultiplier = 1,
 		terrariumDnaPerSecond = 0.01,
 		runDnaBonus = 0,
-	},
-	{
-		id = "chrysalis",
-		displayName = "Chrysalis",
-		requiredSize = 45,
-		terrariumDnaPerSecond = 0.014,
-		runDnaBonus = 10,
 	},
 	{
 		id = "ladybug",
 		displayName = "Ladybug",
 		requiredSize = 60,
+		damageMultiplier = 1.25,
+		speedMultiplier = 1.1,
 		terrariumDnaPerSecond = 0.02,
 		runDnaBonus = 30,
 	},

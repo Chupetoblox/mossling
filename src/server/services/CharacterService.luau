@@ -49,6 +49,7 @@ end
 local function onPlayerAdded(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		character:SetAttribute(CharacterConfig.sizeAttribute, 0)
+		character:SetAttribute(CharacterConfig.formAttribute, "larva")
 		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 		humanoid.Died:Connect(function()
 			task.delay(CharacterConfig.respawnSeconds, load, player)
