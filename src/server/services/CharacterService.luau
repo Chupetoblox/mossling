@@ -36,12 +36,6 @@ local function buildRig(): Model
 	humanoid.WalkSpeed = Run.baseWalkSpeed
 	humanoid.Parent = rig
 
-	-- Un "Animate" propio y apagado impide que Roblox inyecte sus animaciones de avatar.
-	local animate = Instance.new("LocalScript")
-	animate.Name = "Animate"
-	animate.Enabled = false
-	animate.Parent = rig
-
 	rig.PrimaryPart = root
 	return rig
 end

@@ -1,0 +1,3 @@
+--!strict
+-- Reemplaza a propósito el "Animate" de Roblox: el bicho no usa animaciones de avatar.
+-- Tiene que estar en StarterCharacterScripts; dentro del rig Roblox lo pisa.
