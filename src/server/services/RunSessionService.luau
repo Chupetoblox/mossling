@@ -13,6 +13,7 @@ local SlotPool = require(Shared.logic.SlotPool)
 local Remotes = require(Shared.net.Remotes)
 local ServerNet = require(script.Parent.Parent.net.ServerNet)
 local RunSession = require(script.Parent.Parent.run.RunSession)
+local DataService = require(script.Parent.DataService)
 local HubService = require(script.Parent.HubService)
 
 -- Evita que el portal reinicie una run apenas se vuelve al hub.
@@ -50,6 +51,14 @@ local function release(player: Player): RunSession.RunSession?
 	return session
 end
 
+local function restoreMovement(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = Run.baseWalkSpeed
+		humanoid.JumpPower = CharacterConfig.jumpPower
+	end
+end
+
 local function leave(player: Player)
 	local session = release(player)
 	if not session then
@@ -59,13 +68,14 @@ local function leave(player: Player)
 	if character then
 		character:PivotTo(CFrame.new(0, Run.surfaceHeight + 3, 0))
 		character:SetAttribute(CharacterConfig.sizeAttribute, 0)
+		character:SetAttribute(CharacterConfig.formAttribute, "larva")
+		restoreMovement(character)
 	end
 	RunSession.close(session)
 end
 
 local function begin(player: Player)
-	local recentlyEnded = os.clock() - (endedAt[player] or -math.huge) < RESTART_COOLDOWN_SECONDS
-	if sessions[player] or recentlyEnded or not aliveCharacter(player) then
+	if sessions[player] or not aliveCharacter(player) then
 		return
 	end
 	lastRunId += 1
@@ -79,11 +89,30 @@ local function begin(player: Player)
 	end)
 end
 
+-- El botón responde siempre; solo el portal espera un momento.
+local function enterPortal(player: Player)
+	if os.clock() - (endedAt[player] or -math.huge) >= RESTART_COOLDOWN_SECONDS then
+		begin(player)
+	end
+end
+
 local function activate(player: Player, runId: number)
 	local session = sessions[player]
 	local character = aliveCharacter(player)
 	if session and character and session.runId == runId and session.status == "preparing" then
-		RunSession.activate(session, character)
+		local data = DataService.get(player)
+		RunSession.activate(session, character, if data then data.evolution else {})
+	end
+end
+
+local function parseMutationId(value: unknown): string?
+	return Guard.shortString(value, 32)
+end
+
+local function choose(player: Player, id: string)
+	local session = sessions[player]
+	if session then
+		RunSession.choose(session, id)
 	end
 end
 
@@ -98,6 +127,9 @@ end
 local function stepAll(dt: number)
 	for _, session in sessions do
 		RunSession.step(session, dt)
+		if RunSession.expired(session) then
+			leave(session.player)
+		end
 	end
 end
 
@@ -112,7 +144,8 @@ function RunSessionService.init()
 	ServerNet.listen(Remotes.startRun, signalOnly, begin)
 	ServerNet.listen(Remotes.arenaReady, parseRunId, activate)
 	ServerNet.listen(Remotes.leaveRun, signalOnly, leave)
-	HubService.portalEntered.connect(begin)
+	ServerNet.listen(Remotes.chooseMutation, parseMutationId, choose)
+	HubService.portalEntered.connect(enterPortal)
 
 	Players.PlayerAdded:Connect(watchCharacter)
 	for _, player in Players:GetPlayers() do

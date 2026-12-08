@@ -38,8 +38,9 @@ rojo build default.project.json -o mossling.rbxl
 
 ## Architecture
 
-- `src/server/Main.server.luau` and `src/client/Main.client.luau` are the only scripts. They boot
+- `src/server/Main.server.luau` and `src/client/Main.client.luau` are the only scripts with logic. They boot
   modules in an explicit order: every `init`, then every `start`.
+  `src/character/Animate.client.luau` is empty on purpose: it replaces Roblox's avatar animation script.
 - `src/shared/net/Remotes.luau` is the single declaration of remotes. `ServerNet.listen` applies the
   rate limit and the parser before a handler runs.
 - `src/shared/logic` is pure Luau with relative string requires, so Lune can test it headless.

@@ -35,6 +35,12 @@ function Effects.poof(position: Vector3)
 	burst(position, Color3.fromRGB(255, 214, 140), 24, 18)
 end
 
+-- Estallido de la metamorfosis.
+function Effects.celebrate(position: Vector3)
+	burst(position, Color3.fromRGB(255, 236, 150), 60, 34)
+	burst(position, Color3.fromRGB(255, 130, 130), 30, 22)
+end
+
 function Effects.munch(position: Vector3)
 	burst(position, Color3.fromRGB(255, 232, 120), 7, 9)
 end

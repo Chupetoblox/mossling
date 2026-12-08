@@ -13,6 +13,70 @@ export type RunProgress = {
 	size: number,
 	gained: number,
 	bitten: number?,
+	level: number,
+	xp: number,
+	xpToNext: number,
+}
+
+export type MutationChoice = {
+	id: string,
+	nextLevel: number,
+}
+
+export type MutationOffer = {
+	runId: number,
+	level: number,
+	choices: { MutationChoice },
+}
+
+-- Lo que el cliente necesita saber de la build para mostrarla y moverse.
+export type RunBuild = {
+	runId: number,
+	owned: { [string]: number },
+	dashCooldown: number,
+	glideFallSpeed: number,
+	venomRadius: number,
+	pulseRadius: number,
+}
+
+export type Telegraph = {
+	x: number,
+	z: number,
+	radius: number,
+	seconds: number,
+}
+
+-- Estado vital de la run; bossHealth es la fracción restante del jefe.
+export type RunVitals = {
+	runId: number,
+	elapsed: number,
+	health: number,
+	maxHealth: number,
+	shield: number,
+	hurt: boolean,
+	bossHealth: number?,
+}
+
+export type RunResult = {
+	runId: number,
+	victory: boolean,
+	size: number,
+	formId: string,
+	owned: { [string]: number },
+	elapsed: number,
+}
+
+export type CombatEffects = {
+	shots: { number },
+	pulsed: boolean,
+	telegraphs: { Telegraph },
+}
+
+export type Metamorphosis = {
+	fromFormId: string,
+	runId: number,
+	formId: string,
+	seconds: number,
 }
 
 export type SpawnedEntity = {

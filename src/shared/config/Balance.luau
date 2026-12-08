@@ -6,7 +6,7 @@ local Balance = {}
 -- XP necesaria para pasar del nivel L al L+1: base * growth^(L-1).
 Balance.xp = {
 	base = 6,
-	growth = 1.18,
+	growth = 1.26,
 }
 
 -- Escala visual del bicho: crece rápido al principio y tiende a maxScale.

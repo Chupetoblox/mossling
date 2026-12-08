@@ -1,15 +1,21 @@
 --!strict
 -- HUD: botón de inicio en el hub; Size, "+1" y salida durante la run.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Payloads = require(Shared.net.Payloads)
+local FormGoalPanel = require(script.Parent.Parent.ui.FormGoalPanel)
+local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
+local VitalsPanel = require(script.Parent.Parent.ui.VitalsPanel)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
+local XpBar = require(script.Parent.Parent.ui.XpBar)
+local LevelUpController = require(script.Parent.LevelUpController)
+local MetamorphosisController = require(script.Parent.MetamorphosisController)
+local ResultController = require(script.Parent.ResultController)
 local RunController = require(script.Parent.RunController)
 
 local HudController = {}
@@ -22,20 +28,11 @@ type Hud = {
 	leaveButton: TextButton,
 	badge: Frame,
 	sizeLabel: TextLabel,
+	xpBar: XpBar.XpBar,
+	formGoal: FormGoalPanel.FormGoalPanel,
+	vitals: VitalsPanel.VitalsPanel,
 	badgeScale: UIScale,
 }
-
-local function addResponsiveScale(screen: ScreenGui)
-	local scale = Instance.new("UIScale")
-	scale.Parent = screen
-	local camera = workspace.CurrentCamera :: Camera
-	local function update()
-		local ratio = camera.ViewportSize.Y / Theme.referenceHeight
-		scale.Scale = math.clamp(ratio, Theme.minScale, Theme.maxScale)
-	end
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
-	update()
-end
 
 local function createBadge(screen: ScreenGui): (Frame, TextLabel, UIScale)
 	local badge = Widgets.panel(screen, UDim2.fromOffset(220, 62), Theme.colors.cream)
@@ -48,9 +45,7 @@ local function createBadge(screen: ScreenGui): (Frame, TextLabel, UIScale)
 end
 
 local function createHud(): Hud
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "Hud"
-	screen.ResetOnSpawn = false
+	local screen = Screen.create("Hud", 1)
 
 	local size = UDim2.fromOffset(240, 70)
 	local startButton =
@@ -66,14 +61,15 @@ local function createHud(): Hud
 	leaveButton.Position = UDim2.new(1, -16, 0, 16)
 
 	local badge, sizeLabel, badgeScale = createBadge(screen)
-	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	addResponsiveScale(screen)
 	return {
 		screen = screen,
 		startButton = startButton,
 		leaveButton = leaveButton,
 		badge = badge,
 		sizeLabel = sizeLabel,
+		xpBar = XpBar.create(screen),
+		formGoal = FormGoalPanel.create(screen),
+		vitals = VitalsPanel.create(screen),
 		badgeScale = badgeScale,
 	}
 end
@@ -82,16 +78,21 @@ local function showState(hud: Hud, status: Payloads.RunStatus)
 	hud.startButton.Visible = status == "hub"
 	hud.leaveButton.Visible = status == "active"
 	hud.badge.Visible = status == "active"
+	hud.xpBar.setVisible(status == "active")
+	hud.formGoal.setVisible(status == "active")
+	hud.vitals.setVisible(status == "active")
 	if status ~= "active" then
 		hud.sizeLabel.Text = "Size 0"
 	end
 end
 
 local function showGain(hud: Hud, progress: Payloads.RunProgress)
+	hud.xpBar.set(progress.level, progress.xp / progress.xpToNext)
 	if progress.gained <= 0 then
 		return
 	end
 	hud.sizeLabel.Text = `Size {progress.size}`
+	hud.formGoal.set(progress.size)
 	hud.badgeScale.Scale = 1.25
 	TweenService:Create(hud.badgeScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 })
 		:Play()
@@ -108,6 +109,27 @@ function HudController.start()
 	RunController.stateChanged.connect(function(state)
 		showState(hud, state.status)
 	end)
+	-- El HUD se esconde con las cartas, la cinemática y el resultado.
+	local cards, cinematic, result = false, false, false
+	local function refreshVisibility()
+		hud.screen.Enabled = not cards and not cinematic and not result
+	end
+	LevelUpController.openChanged.connect(function(open)
+		cards = open
+		refreshVisibility()
+	end)
+	MetamorphosisController.playingChanged.connect(function(playing)
+		cinematic = playing
+		refreshVisibility()
+		if not playing and RunController.get().status == "active" then
+			hud.formGoal.celebrate()
+		end
+	end)
+	ResultController.openChanged.connect(function(open)
+		result = open
+		refreshVisibility()
+	end)
+	RunController.vitalsChanged.connect(hud.vitals.update)
 	RunController.progressed.connect(function(progress)
 		showGain(hud, progress)
 	end)

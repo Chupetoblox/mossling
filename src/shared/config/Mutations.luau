@@ -7,6 +7,10 @@ export type Mutation = {
 	id: string,
 	displayName: string,
 	description: string,
+	-- Emoji que identifica la carta.
+	icon: string,
+	-- false = todavía no entra en el sorteo.
+	enabled: boolean,
 	-- Peso relativo en el sorteo 1-de-3.
 	weight: number,
 	levels: { MutationLevel },
@@ -19,6 +23,8 @@ Mutations.maxLevel = 3
 Mutations.list = {
 	{
 		id = "mandibles",
+		icon = "🦷",
+		enabled = true,
 		displayName = "Mandibles",
 		description = "Bite harder.",
 		weight = 10,
@@ -30,6 +36,8 @@ Mutations.list = {
 	},
 	{
 		id = "extraLegs",
+		icon = "🐾",
+		enabled = true,
 		displayName = "Extra Legs",
 		description = "Scuttle faster.",
 		weight = 10,
@@ -41,6 +49,8 @@ Mutations.list = {
 	},
 	{
 		id = "antennae",
+		icon = "🧲",
+		enabled = true,
 		displayName = "Antennae",
 		description = "Food drifts to you.",
 		weight = 9,
@@ -52,6 +62,8 @@ Mutations.list = {
 	},
 	{
 		id = "shell",
+		icon = "🛡️",
+		enabled = true,
 		displayName = "Shell",
 		description = "A shield that grows back.",
 		weight = 9,
@@ -63,6 +75,8 @@ Mutations.list = {
 	},
 	{
 		id = "venom",
+		icon = "🧪",
+		enabled = true,
 		displayName = "Venom",
 		description = "A toxic aura around you.",
 		weight = 8,
@@ -74,6 +88,8 @@ Mutations.list = {
 	},
 	{
 		id = "pollenShot",
+		icon = "🌼",
+		enabled = true,
 		displayName = "Pollen Shot",
 		description = "Puff pollen at nearby bugs.",
 		weight = 8,
@@ -85,6 +101,8 @@ Mutations.list = {
 	},
 	{
 		id = "fireflyPulse",
+		icon = "✨",
+		enabled = true,
 		displayName = "Firefly Pulse",
 		description = "A bright burst that hits everything close.",
 		weight = 7,
@@ -96,6 +114,8 @@ Mutations.list = {
 	},
 	{
 		id = "wings",
+		icon = "🦋",
+		enabled = true,
 		displayName = "Wings",
 		description = "Glide and dash.",
 		weight = 7,
@@ -106,5 +126,18 @@ Mutations.list = {
 		},
 	},
 } :: { Mutation }
+
+export type Synergy = {
+	requires: { string },
+	-- Estadística de Stats que se multiplica cuando se tienen todas.
+	stat: string,
+	multiplier: number,
+}
+
+Mutations.synergies = {
+	{ requires = { "mandibles", "venom" }, stat = "venomDps", multiplier = 1.25 },
+	{ requires = { "antennae", "extraLegs" }, stat = "magnetRadius", multiplier = 1.25 },
+	{ requires = { "pollenShot", "fireflyPulse" }, stat = "pulseCooldown", multiplier = 0.8 },
+} :: { Synergy }
 
 return Mutations

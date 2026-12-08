@@ -1,0 +1,176 @@
+--!strict
+-- Cinemática: la seda envuelve a la larva, el capullo late y se abre la forma nueva.
+-- El server ya decidió el cambio; acá solo se muestra.
+
+local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Audio = require(Shared.config.Audio)
+local Progression = require(Shared.logic.Progression)
+local Payloads = require(Shared.net.Payloads)
+local Remotes = require(Shared.net.Remotes)
+local Signal = require(Shared.util.Signal)
+local ClientNet = require(script.Parent.Parent.net.ClientNet)
+local RevealOverlay = require(script.Parent.Parent.ui.RevealOverlay)
+local CinematicCamera = require(script.Parent.Parent.view.CinematicCamera)
+local Cocoon = require(script.Parent.Parent.view.Cocoon)
+local Effects = require(script.Parent.Parent.view.Effects)
+local Sounds = require(script.Parent.Parent.view.Sounds)
+local BugController = require(script.Parent.BugController)
+local RunController = require(script.Parent.RunController)
+local WorldController = require(script.Parent.WorldController)
+
+-- Momentos de la cinemática, en segundos.
+local WRAP_START = 0.45
+local WRAP_END = 1.4
+local REVEAL = 3.4
+local BARS_OUT = 4.6
+-- Radio despejado alrededor del capullo, por unidad de escala del bicho.
+local CLEARING_RADIUS = 14
+
+type Scene = {
+	cocoon: Cocoon.Cocoon,
+	overlay: RevealOverlay.RevealOverlay,
+	tint: ColorCorrectionEffect,
+	restoreScenery: () -> (),
+	connection: RBXScriptConnection?,
+	elapsed: number,
+	beat: number,
+	hidden: boolean,
+	revealed: boolean,
+	barsClosed: boolean,
+}
+
+local MetamorphosisController = {}
+
+MetamorphosisController.name = "MetamorphosisController"
+MetamorphosisController.playingChanged = Signal.new() :: Signal.Signal<boolean>
+
+local scene: Scene? = nil
+
+local function finish()
+	local current = scene
+	if not current then
+		return
+	end
+	scene = nil
+	if current.connection then
+		current.connection:Disconnect()
+	end
+	CinematicCamera.stop()
+	GuiService.TouchControlsEnabled = true
+	BugController.disguise(nil)
+	current.cocoon.destroy()
+	current.overlay.destroy()
+	current.tint:Destroy()
+	current.restoreScenery()
+	MetamorphosisController.playingChanged.fire(false)
+end
+
+-- El mundo se oscurece un poco para que el capullo se destaque.
+local function dim(tint: ColorCorrectionEffect, amount: number, seconds: number)
+	local goal = { Brightness = -0.16 * amount, Saturation = -0.2 * amount }
+	TweenService:Create(tint, TweenInfo.new(seconds), goal):Play()
+end
+
+local function revealForm(current: Scene, formName: string)
+	current.revealed = true
+	current.cocoon.burst()
+	BugController.disguise(nil)
+	BugController.pop()
+	local base = BugController.anchor()
+	if base then
+		Effects.celebrate(base.Position + Vector3.new(0, 2, 0))
+	end
+	dim(current.tint, 0, 0.4)
+	current.overlay.reveal(formName)
+	Sounds.play(Audio.reveal)
+end
+
+-- Latidos cada vez más rápidos y brillantes mientras está cerrado.
+local function animateCocoon(current: Scene, dt: number)
+	local base, scale = BugController.anchor()
+	if not base then
+		return
+	end
+	local grow = math.clamp((current.elapsed - WRAP_START) / (WRAP_END - WRAP_START), 0, 1)
+	local tension = math.clamp((current.elapsed - WRAP_END) / (REVEAL - WRAP_END), 0, 1)
+	current.beat += dt * (5 + tension * 22)
+	local swell = math.sin(current.beat) * (0.03 + tension * 0.07) * grow
+	local eased = TweenService:GetValue(grow, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	current.cocoon.update(
+		base,
+		scale,
+		eased,
+		swell,
+		tension * (0.75 + math.sin(current.beat) * 0.25)
+	)
+end
+
+local function advance(current: Scene, formName: string, duration: number, dt: number)
+	current.elapsed += dt
+	if not current.revealed then
+		animateCocoon(current, dt)
+	end
+	if not current.hidden and current.elapsed >= WRAP_END then
+		current.hidden = true
+		BugController.disguise("hidden")
+	end
+	if not current.revealed and current.elapsed >= REVEAL then
+		revealForm(current, formName)
+	end
+	if not current.barsClosed and current.elapsed >= BARS_OUT then
+		current.barsClosed = true
+		current.overlay.closeBars()
+	end
+	if current.elapsed >= duration then
+		finish()
+	end
+end
+
+local function play(payload: Payloads.Metamorphosis)
+	if payload.runId ~= RunController.get().runId then
+		return
+	end
+	finish()
+	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Parent = Lighting
+	local base, scale = BugController.anchor()
+	local restoreScenery = if base
+		then WorldController.clearAround(base.Position, CLEARING_RADIUS * scale)
+		else function() end
+	local current: Scene = {
+		cocoon = Cocoon.build(),
+		overlay = RevealOverlay.create(),
+		tint = tint,
+		restoreScenery = restoreScenery,
+		elapsed = 0,
+		beat = 0,
+		hidden = false,
+		revealed = false,
+		barsClosed = false,
+	}
+	scene = current
+	MetamorphosisController.playingChanged.fire(true)
+	GuiService.TouchControlsEnabled = false
+	BugController.disguise(payload.fromFormId)
+	dim(tint, 1, 0.8)
+	Sounds.play(Audio.cocoon)
+	CinematicCamera.play(BugController.anchor, payload.seconds, REVEAL)
+
+	local formName = Progression.formById(payload.formId :: any).displayName
+	current.connection = RunService.Heartbeat:Connect(function(dt)
+		advance(current, formName, payload.seconds, dt)
+	end)
+end
+
+function MetamorphosisController.init()
+	ClientNet.listen(Remotes.metamorphosis, play)
+	RunController.stateChanged.connect(finish)
+end
+
+return MetamorphosisController

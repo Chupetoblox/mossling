@@ -25,9 +25,17 @@ return {
 		harness.near(Progression.visualScale(0), Balance.visualScale.minScale)
 		harness.truthy(Progression.visualScale(1e9) <= Balance.visualScale.maxScale)
 	end,
+	["the goal is the next form, and stays on the last one"] = function()
+		harness.equal(Progression.formGoal(0).id, "ladybug")
+		harness.equal(Progression.formGoal(59).id, "ladybug")
+		harness.equal(Progression.formGoal(60).id, "rhinoBeetle")
+		harness.equal(Progression.formGoal(5000).id, "mantis")
+	end,
 	["form follows the size thresholds"] = function()
 		harness.equal(Progression.formForSize(0).id, "larva")
-		harness.equal(Progression.formForSize(45).id, "chrysalis")
-		harness.equal(Progression.formForSize(500).id, "ladybug")
+		harness.equal(Progression.formForSize(59).id, "larva")
+		harness.equal(Progression.formForSize(60).id, "ladybug")
+		harness.equal(Progression.formForSize(220).id, "rhinoBeetle")
+		harness.equal(Progression.formForSize(5000).id, "mantis")
 	end,
 }
