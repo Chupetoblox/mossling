@@ -39,9 +39,37 @@ export type RunBuild = {
 	pulseRadius: number,
 }
 
+export type Telegraph = {
+	x: number,
+	z: number,
+	radius: number,
+	seconds: number,
+}
+
+-- Estado vital de la run; bossHealth es la fracción restante del jefe.
+export type RunVitals = {
+	runId: number,
+	elapsed: number,
+	health: number,
+	maxHealth: number,
+	shield: number,
+	hurt: boolean,
+	bossHealth: number?,
+}
+
+export type RunResult = {
+	runId: number,
+	victory: boolean,
+	size: number,
+	formId: string,
+	owned: { [string]: number },
+	elapsed: number,
+}
+
 export type CombatEffects = {
 	shots: { number },
 	pulsed: boolean,
+	telegraphs: { Telegraph },
 }
 
 export type Metamorphosis = {

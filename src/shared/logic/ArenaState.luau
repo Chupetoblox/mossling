@@ -3,10 +3,25 @@
 
 local Enemies = require("../config/Enemies")
 local Forms = require("../config/Forms")
+local Run = require("../config/Run")
+local Economy = require("./Economy")
 local MutationDraft = require("./MutationDraft")
 local Stats = require("./Stats")
 
 export type Random = () -> number
+
+-- Momento de un enemigo que embiste.
+export type Mode = "move" | "windup" | "dash" | "rest"
+
+-- Aviso de dónde va a caer un ataque.
+export type Telegraph = {
+	x: number,
+	z: number,
+	radius: number,
+	seconds: number,
+}
+
+export type Outcome = "victory" | "defeat"
 
 export type Entity = {
 	id: number,
@@ -21,6 +36,9 @@ export type Entity = {
 	turnIn: number,
 	-- Un bocado que se movió (imán) también viaja en los snapshots.
 	moved: boolean,
+	maxHealth: number,
+	mode: Mode,
+	timer: number,
 }
 
 export type Removal = {
@@ -39,6 +57,10 @@ export type Events = {
 	-- Empieza una metamorfosis hacia esta forma, o acaba de terminar.
 	evolving: Forms.FormId?,
 	evolved: boolean,
+	hurt: number,
+	telegraphs: { Telegraph },
+	bossSpawned: boolean,
+	finished: Outcome?,
 }
 
 export type State = {
@@ -68,6 +90,16 @@ export type State = {
 	formId: Forms.FormId,
 	-- Segundos que faltan de la metamorfosis en curso (0 = ninguna).
 	metamorphosis: number,
+	health: number,
+	maxHealth: number,
+	shield: number,
+	-- Segundos sin golpes que faltan para recargar el escudo.
+	shieldDelay: number,
+	invulnerable: number,
+	bossId: number?,
+	bossSpawned: boolean,
+	summonTimer: number,
+	outcome: Outcome?,
 }
 
 local MAX_ID = 65535
@@ -86,6 +118,7 @@ function ArenaState.enemyOf(entity: Entity): Enemies.Enemy?
 end
 
 function ArenaState.new(evolution: { [string]: number }): State
+	local maxHealth = Run.baseHealth * Economy.statMultiplier(evolution, "maxHealth")
 	return {
 		entities = {},
 		foodCount = 0,
@@ -111,6 +144,15 @@ function ArenaState.new(evolution: { [string]: number }): State
 		stats = Stats.resolve({}, 1, 1, evolution),
 		formId = "larva",
 		metamorphosis = 0,
+		health = maxHealth,
+		maxHealth = maxHealth,
+		shield = 0,
+		shieldDelay = 0,
+		invulnerable = 0,
+		bossId = nil,
+		bossSpawned = false,
+		summonTimer = 0,
+		outcome = nil,
 	}
 end
 
@@ -122,6 +164,9 @@ function ArenaState.newEvents(): Events
 		shots = {},
 		pulsed = false,
 		evolved = false,
+		hurt = 0,
+		telegraphs = {},
+		bossSpawned = false,
 	}
 end
 
@@ -140,6 +185,9 @@ function ArenaState.add(state: State, events: Events, kind: number, x: number, z
 		heading = 0,
 		turnIn = 0,
 		moved = false,
+		maxHealth = if enemy then enemy.health else 0,
+		mode = "move" :: Mode,
+		timer = 0,
 	}
 	state.entities[entity.id] = entity
 	if kind == ArenaState.foodKind then
@@ -166,14 +214,22 @@ function ArenaState.remove(
 	table.insert(events.removed, { id = entity.id, reason = reason })
 end
 
--- Daño de cualquier fuente; al caer, el enemigo suelta su bocado.
+-- Daño de cualquier fuente; al caer, el enemigo suelta su bocado. El jefe da la victoria.
 function ArenaState.damage(state: State, events: Events, entity: Entity, amount: number)
 	if not state.entities[entity.id] then
 		return
 	end
 	entity.health -= amount
-	if entity.health <= 0 then
-		ArenaState.remove(state, events, entity, "defeated")
+	if entity.health > 0 then
+		return
+	end
+	ArenaState.remove(state, events, entity, "defeated")
+	if entity.id == state.bossId then
+		state.bossId = nil
+		state.size += entity.value
+		events.gained += entity.value
+		state.outcome, events.finished = "victory", "victory"
+	elseif state.foodCount < Run.maxFood then
 		local morsel = ArenaState.add(state, events, ArenaState.foodKind, entity.x, entity.z)
 		morsel.value = entity.value
 	end

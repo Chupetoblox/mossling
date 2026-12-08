@@ -41,6 +41,8 @@ Remotes.runProgress = toClient("RunProgress")
 Remotes.entityChanges = toClient("EntityChanges")
 Remotes.mutationOffer = toClient("MutationOffer")
 Remotes.runBuild = toClient("RunBuild")
+Remotes.runVitals = toClient("RunVitals")
+Remotes.runResult = toClient("RunResult")
 Remotes.metamorphosis = toClient("Metamorphosis")
 -- Puramente visual: si se pierde no importa.
 Remotes.combatEffects =
@@ -62,6 +64,8 @@ Remotes.all = {
 	Remotes.entityChanges,
 	Remotes.mutationOffer,
 	Remotes.runBuild,
+	Remotes.runVitals,
+	Remotes.runResult,
 	Remotes.metamorphosis,
 	Remotes.combatEffects,
 	Remotes.entitySnapshot,

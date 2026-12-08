@@ -127,6 +127,9 @@ end
 local function stepAll(dt: number)
 	for _, session in sessions do
 		RunSession.step(session, dt)
+		if RunSession.expired(session) then
+			leave(session.player)
+		end
 	end
 end
 

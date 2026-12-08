@@ -22,6 +22,9 @@ export type RunSession = {
 	state: ArenaState.State?,
 	random: Random,
 	snapshotTimer: number,
+	vitalsTimer: number,
+	-- Segundos mostrando el resultado.
+	finishedFor: number,
 	-- Número de la última oferta enviada, para no repetirla.
 	sentOffer: number,
 }
@@ -58,7 +61,8 @@ local function applyMovement(session: RunSession, state: ArenaState.State)
 end
 
 local function publishOffer(session: RunSession, state: ArenaState.State)
-	if state.offer and state.metamorphosis == 0 and state.offerSerial ~= session.sentOffer then
+	local ready = state.metamorphosis == 0 and not state.outcome
+	if state.offer and ready and state.offerSerial ~= session.sentOffer then
 		session.sentOffer = state.offerSerial
 		applyMovement(session, state)
 		RunPublisher.offer(session.player, session.runId, state)
@@ -80,6 +84,8 @@ function RunSessionModule.new(
 		state = nil,
 		random = Random.new(),
 		snapshotTimer = 0,
+		vitalsTimer = 0,
+		finishedFor = 0,
 		sentOffer = 0,
 	}
 	publishState(session)
@@ -103,6 +109,7 @@ function RunSessionModule.activate(
 	RunPublisher.entities(session.player, session.runId, events)
 	RunPublisher.build(session.player, session.runId, state)
 	RunPublisher.progress(session.player, state, events)
+	RunPublisher.vitals(session.player, session.runId, state, false)
 end
 
 local function readInput(session: RunSession): ArenaSim.Input?
@@ -144,6 +151,28 @@ local function publishStep(session: RunSession, state: ArenaState.State, events:
 	RunPublisher.effects(session.player, events)
 	publishForm(session, state, events)
 	publishOffer(session, state)
+	if events.hurt > 0 or events.bossSpawned then
+		RunPublisher.vitals(session.player, session.runId, state, events.hurt > 0)
+	end
+	if events.finished then
+		applyMovement(session, state)
+		RunPublisher.vitals(session.player, session.runId, state, false)
+		RunPublisher.result(session.player, session.runId, state)
+	end
+end
+
+-- Vida y tiempo viajan a ritmo fijo; los golpes se avisan al instante.
+local function publishPeriodic(session: RunSession, state: ArenaState.State, dt: number)
+	session.snapshotTimer += dt
+	if session.snapshotTimer >= 1 / Run.snapshotRate then
+		session.snapshotTimer %= 1 / Run.snapshotRate
+		RunPublisher.snapshot(session.player, state)
+	end
+	session.vitalsTimer += dt
+	if session.vitalsTimer >= 1 / Run.vitalsRate then
+		session.vitalsTimer %= 1 / Run.vitalsRate
+		RunPublisher.vitals(session.player, session.runId, state, false)
+	end
 end
 
 function RunSessionModule.step(session: RunSession, dt: number)
@@ -152,13 +181,17 @@ function RunSessionModule.step(session: RunSession, dt: number)
 	if not state or not input then
 		return
 	end
-	publishStep(session, state, ArenaSim.step(state, biome(), input, dt, roll(session)))
-
-	session.snapshotTimer += dt
-	if session.snapshotTimer >= 1 / Run.snapshotRate then
-		session.snapshotTimer %= 1 / Run.snapshotRate
-		RunPublisher.snapshot(session.player, state)
+	if state.outcome then
+		session.finishedFor += dt
+		return
 	end
+	publishStep(session, state, ArenaSim.step(state, biome(), input, dt, roll(session)))
+	publishPeriodic(session, state, dt)
+end
+
+-- El resultado ya se mostró suficiente tiempo sin que el jugador volviera.
+function RunSessionModule.expired(session: RunSession): boolean
+	return session.finishedFor >= Run.resultTimeoutSeconds
 end
 
 function RunSessionModule.choose(session: RunSession, id: string)

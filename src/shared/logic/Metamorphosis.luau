@@ -26,6 +26,8 @@ function Metamorphosis.tick(state: State, events: Events, dt: number)
 	state.metamorphosis = math.max(state.metamorphosis - dt, 0)
 	if state.metamorphosis == 0 then
 		Leveling.refreshStats(state)
+		-- Renacer cura del todo.
+		state.health = state.maxHealth
 		events.evolved = true
 	end
 end

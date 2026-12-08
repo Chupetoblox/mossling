@@ -10,10 +10,12 @@ local Payloads = require(Shared.net.Payloads)
 local FormGoalPanel = require(script.Parent.Parent.ui.FormGoalPanel)
 local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
+local VitalsPanel = require(script.Parent.Parent.ui.VitalsPanel)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
 local XpBar = require(script.Parent.Parent.ui.XpBar)
 local LevelUpController = require(script.Parent.LevelUpController)
 local MetamorphosisController = require(script.Parent.MetamorphosisController)
+local ResultController = require(script.Parent.ResultController)
 local RunController = require(script.Parent.RunController)
 
 local HudController = {}
@@ -28,6 +30,7 @@ type Hud = {
 	sizeLabel: TextLabel,
 	xpBar: XpBar.XpBar,
 	formGoal: FormGoalPanel.FormGoalPanel,
+	vitals: VitalsPanel.VitalsPanel,
 	badgeScale: UIScale,
 }
 
@@ -66,6 +69,7 @@ local function createHud(): Hud
 		sizeLabel = sizeLabel,
 		xpBar = XpBar.create(screen),
 		formGoal = FormGoalPanel.create(screen),
+		vitals = VitalsPanel.create(screen),
 		badgeScale = badgeScale,
 	}
 end
@@ -76,6 +80,7 @@ local function showState(hud: Hud, status: Payloads.RunStatus)
 	hud.badge.Visible = status == "active"
 	hud.xpBar.setVisible(status == "active")
 	hud.formGoal.setVisible(status == "active")
+	hud.vitals.setVisible(status == "active")
 	if status ~= "active" then
 		hud.sizeLabel.Text = "Size 0"
 	end
@@ -104,10 +109,10 @@ function HudController.start()
 	RunController.stateChanged.connect(function(state)
 		showState(hud, state.status)
 	end)
-	-- El HUD se esconde con las cartas y durante la cinemática.
-	local cards, cinematic = false, false
+	-- El HUD se esconde con las cartas, la cinemática y el resultado.
+	local cards, cinematic, result = false, false, false
 	local function refreshVisibility()
-		hud.screen.Enabled = not cards and not cinematic
+		hud.screen.Enabled = not cards and not cinematic and not result
 	end
 	LevelUpController.openChanged.connect(function(open)
 		cards = open
@@ -120,6 +125,11 @@ function HudController.start()
 			hud.formGoal.celebrate()
 		end
 	end)
+	ResultController.openChanged.connect(function(open)
+		result = open
+		refreshVisibility()
+	end)
+	RunController.vitalsChanged.connect(hud.vitals.update)
 	RunController.progressed.connect(function(progress)
 		showGain(hud, progress)
 	end)

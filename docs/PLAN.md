@@ -12,7 +12,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | done |
 | 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | done |
 | 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | done |
-| 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | pending |
+| 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | done |
 | 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | pending |
 | 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | meadow and lighting first pass done |
 | 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | pending |
@@ -30,13 +30,14 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Each client generates its own scenery (hub or its arena); the server only keeps invisible collision for the hub. Arenas are 800 studs apart and `StreamingEnabled` is off.
 - Enemies are server data from phase 1 (reliable spawn/remove events, unreliable position snapshots, pooled rendering), so phase 4 only adds behaviours, boss and scaling.
 - The server follows its own copy of the player position at no more than walk speed, so teleporting does not collect food.
-- Only the first horde phase (`Run.unlockedPhases`) is active until phase 4.
-- Shell is excluded from the draft (`enabled = false`) until enemies deal damage in phase 4, leaving seven working mutations.
 - The arena freezes while a mutation card is open; the server only accepts a choice that is part of its own offer.
 - Dash is client movement; the server grants it a matching distance allowance that recharges with the dash cooldown.
 - The chrysalis is the transition itself, not a playable form: larva → cocoon → ladybug at Size 60. The server freezes the arena for the cinematic and applies the adult bonus (speed +10%, bite +25%) when it ends.
 - Audio comes from the Pro Sound Effects library available in Roblox (`config/Audio.luau`).
 - A card on the left shows the next form as a black silhouette with the Size to reach; it takes its colours when unlocked.
+- Damage, shield and run outcome are decided by the server. One short breather between hits keeps a crowd from erasing the player.
+- Victory or defeat freezes the arena and shows a summary; DNA is added to it in phase 5.
+- Enemies are drawn without their own shadows and slightly smaller than their model; the far ones update every third frame.
 
 ## Setup status
 
@@ -78,9 +79,16 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
   until the cinematic ends, camera, scenery and controls restored afterwards and when leaving halfway.
   A bot reaches the metamorphosis in about 1 minute. The two sounds load, but nobody has listened to them yet.
 
+- Phase 4: 60 specs. Headless bot runs of the full timeline: 6 minutes, peak 121 enemies, about 0.2 ms of
+  simulation per server step; a bot that keeps its distance wins 3 of 4, one that does not dies to the boss.
+  Studio playtests with shortened timelines: horde, boss arrival, telegraphs, shell bubble, defeat and
+  victory summaries (desktop and simulated Galaxy A06). A full 6-minute run has not been played by hand.
+- Horde performance in Studio on the development PC, worst case with 120 enemies around the player:
+  about 40 FPS (46 in a normal run, 55 in the hub).
+
 ## Open items
 
-- Real phone test and a frame budget for low-end devices (phase 4, together with the horde measurement).
+- Real phone test: the frame budget on low-end devices is still unknown.
 
 - Persistence across sessions needs a published place with Studio API access (see `DEVELOPMENT.md`).
 - Rojo plugin is installed and `rojo serve` answers; connecting it is a manual click in Studio.

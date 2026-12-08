@@ -43,8 +43,12 @@ function RunPublisher.progress(player: Player, state: ArenaState.State, events: 
 end
 
 function RunPublisher.effects(player: Player, events: ArenaState.Events)
-	if #events.shots > 0 or events.pulsed then
-		local payload: Payloads.CombatEffects = { shots = events.shots, pulsed = events.pulsed }
+	if #events.shots > 0 or events.pulsed or #events.telegraphs > 0 then
+		local payload: Payloads.CombatEffects = {
+			shots = events.shots,
+			pulsed = events.pulsed,
+			telegraphs = events.telegraphs,
+		}
 		ServerNet.send(Remotes.combatEffects, player, payload)
 	end
 end
@@ -73,6 +77,32 @@ end
 
 function RunPublisher.metamorphosis(player: Player, payload: Payloads.Metamorphosis)
 	ServerNet.send(Remotes.metamorphosis, player, payload)
+end
+
+function RunPublisher.vitals(player: Player, runId: number, state: ArenaState.State, hurt: boolean)
+	local boss = state.bossId and state.entities[state.bossId]
+	local payload: Payloads.RunVitals = {
+		runId = runId,
+		elapsed = state.elapsed,
+		health = state.health,
+		maxHealth = state.maxHealth,
+		shield = state.shield,
+		hurt = hurt,
+		bossHealth = if boss then boss.health / boss.maxHealth else nil,
+	}
+	ServerNet.send(Remotes.runVitals, player, payload)
+end
+
+function RunPublisher.result(player: Player, runId: number, state: ArenaState.State)
+	local payload: Payloads.RunResult = {
+		runId = runId,
+		victory = state.outcome == "victory",
+		size = state.size,
+		formId = state.formId,
+		owned = state.owned,
+		elapsed = state.elapsed,
+	}
+	ServerNet.send(Remotes.runResult, player, payload)
 end
 
 -- Enemigos y bocados en movimiento.

@@ -111,6 +111,7 @@ function LevelUpController.init()
 	RunController.offered.connect(open)
 	-- El server confirmó una elección: las cartas viejas ya no valen.
 	RunController.buildChanged.connect(close)
+	RunController.finished.connect(close)
 	RunController.stateChanged.connect(close)
 end
 

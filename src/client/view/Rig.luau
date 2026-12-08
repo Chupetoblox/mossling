@@ -8,6 +8,7 @@ export type Piece = {
 	offset: CFrame,
 	color: Color3,
 	material: Enum.Material?,
+	transparency: number?,
 }
 
 export type Rig = {
@@ -26,6 +27,7 @@ function Rig.build(name: string, pieces: { Piece }): Rig
 	for index, piece in pieces do
 		local part = Props.ellipsoid(model, piece.size, piece.offset, piece.color)
 		part.Material = piece.material or Enum.Material.SmoothPlastic
+		part.Transparency = piece.transparency or 0
 		-- Solo las piezas grandes dan sombra: cada sombra que se mueve se recalcula.
 		part.CastShadow = piece.size.Magnitude > 2.4
 		parts[index] = part

@@ -5,6 +5,7 @@ local Run = require("../src/shared/config/Run")
 local ArenaSim = require("../src/shared/logic/ArenaSim")
 local ArenaState = require("../src/shared/logic/ArenaState")
 local Leveling = require("../src/shared/logic/Leveling")
+local Director = require("../src/shared/logic/Director")
 local SlotPool = require("../src/shared/logic/SlotPool")
 
 -- Camina hacia un punto eligiendo la primera carta cuando aparece.
@@ -56,7 +57,7 @@ return {
 		local state = ArenaSim.new(arena.biome, {}, arena.random())
 		walk(state, 0, 0, 90)
 		harness.truthy(state.enemyCount > 0)
-		harness.truthy(state.enemyCount <= arena.biome.phases[1].maxAlive)
+		harness.truthy(state.enemyCount <= Director.phaseAt(arena.biome, state.elapsed).maxAlive)
 	end,
 	["released slots are reused"] = function()
 		local pool = SlotPool.new()

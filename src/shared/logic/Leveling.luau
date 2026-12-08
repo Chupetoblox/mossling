@@ -44,7 +44,7 @@ function Leveling.choose(state: State, id: string, random: ArenaState.Random): b
 	local offer = state.offer
 	local choice = offer and MutationDraft.findOffered(offer, id)
 	-- Durante la metamorfosis las cartas todavía no se mostraron.
-	if state.metamorphosis > 0 then
+	if state.metamorphosis > 0 or state.outcome then
 		return false
 	end
 	if not choice then

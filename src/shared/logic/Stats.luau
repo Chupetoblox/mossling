@@ -21,6 +21,8 @@ export type Stats = {
 	pulseRadius: number,
 	dashCooldown: number,
 	glideFallSpeed: number,
+	shield: number,
+	shieldRecharge: number,
 }
 
 local Stats = {}
@@ -66,6 +68,10 @@ local function applyBody(stats: Stats, owned: { [string]: number })
 	if antennae then
 		stats.magnetRadius = antennae.magnetRadius
 	end
+	local shell = levelValues(owned, "shell")
+	if shell then
+		stats.shield, stats.shieldRecharge = shell.shield, shell.rechargeSeconds
+	end
 	local wings = levelValues(owned, "wings")
 	if wings then
 		stats.dashCooldown = wings.dashCooldownSeconds
@@ -107,6 +113,8 @@ function Stats.resolve(
 		pulseRadius = 0,
 		dashCooldown = 0,
 		glideFallSpeed = 0,
+		shield = 0,
+		shieldRecharge = 0,
 	}
 	applyBody(stats, owned)
 	applyAttacks(stats, owned)

@@ -117,20 +117,110 @@ function Models.ladybug(): { Rig.Piece }
 	return pieces
 end
 
+-- Los enemigos usan pocas piezas: puede haber más de cien a la vez.
+local function addSimpleEyes(pieces: { Rig.Piece }, center: Vector3, size: number)
+	for side = -1, 1, 2 do
+		local eye = center + Vector3.new(side * size * 0.62, 0, 0)
+		table.insert(pieces, piece(Vector3.one * size, eye, WHITE))
+		local pupil = eye + Vector3.new(0, 0, -size * 0.36)
+		table.insert(pieces, piece(Vector3.one * size * 0.6, pupil, BLACK))
+	end
+end
+
+-- Una sola pieza achatada por par de patas.
+local function addLegBars(pieces: { Rig.Piece }, width: number, height: number, depths: { number })
+	for _, z in depths do
+		table.insert(
+			pieces,
+			piece(Vector3.new(width, 0.28, 0.32), Vector3.new(0, height, z), BLACK)
+		)
+	end
+end
+
 function Models.aphid(): { Rig.Piece }
 	local body = Color3.fromRGB(240, 156, 176)
 	local pieces = {
 		piece(Vector3.new(2, 1.7, 2.3), Vector3.new(0, 1.1, 0.35), body),
 		piece(Vector3.new(1.35, 1.3, 1.2), Vector3.new(0, 1, -0.85), body:Lerp(WHITE, 0.25)),
 	}
+	addLegBars(pieces, 2.3, 0.25, { -0.4, 0.35, 1.1 })
+	addSimpleEyes(pieces, Vector3.new(0, 1.25, -1.35), 0.52)
+	return pieces
+end
+
+function Models.soldierAnt(): { Rig.Piece }
+	local shell = Color3.fromRGB(176, 74, 58)
+	local pieces = {
+		piece(Vector3.new(2, 1.8, 2.3), Vector3.new(0, 1.2, 1.1), shell),
+		piece(Vector3.new(1.1, 1, 1.3), Vector3.new(0, 1, -0.3), shell:Lerp(BLACK, 0.3)),
+		piece(Vector3.new(1.9, 1.6, 1.6), Vector3.new(0, 1.2, -1.4), shell),
+	}
 	for side = -1, 1, 2 do
-		for step = -1, 1 do
-			local foot = Vector3.new(side * 0.95, 0.2, step * 0.65 + 0.2)
-			table.insert(pieces, piece(Vector3.new(0.4, 0.4, 0.4), foot, BLACK))
-		end
+		local jaw = CFrame.new(side * 0.45, 0.7, -2.35) * CFrame.Angles(0, math.rad(side * 28), 0)
+		table.insert(pieces, { size = Vector3.new(0.34, 0.3, 1), offset = jaw, color = BLACK })
 	end
-	addEyes(pieces, Vector3.new(0, 1.25, -1.35), 0.52)
-	addAntennae(pieces, Vector3.new(0, 1.55, -0.9), body)
+	addLegBars(pieces, 3, 0.35, { -0.7, 0.2, 1.1 })
+	addSimpleEyes(pieces, Vector3.new(0, 1.55, -2.05), 0.6)
+	return pieces
+end
+
+function Models.wasp(): { Rig.Piece }
+	local yellow = Color3.fromRGB(255, 196, 52)
+	local pieces = {
+		piece(Vector3.new(1.9, 1.8, 2.6), Vector3.new(0, 1.2, 1.1), yellow),
+		piece(Vector3.new(1.96, 1.86, 0.5), Vector3.new(0, 1.2, 0.7), BLACK),
+		piece(Vector3.new(1.7, 1.6, 0.45), Vector3.new(0, 1.2, 1.7), BLACK),
+		piece(Vector3.new(0.3, 0.3, 0.9), Vector3.new(0, 1.1, 2.65), BLACK),
+		piece(Vector3.new(1.75, 1.65, 1.5), Vector3.new(0, 1.35, -0.9), yellow),
+	}
+	for side = -1, 1, 2 do
+		local wing = CFrame.new(side * 1.5, 2.3, 0.4) * CFrame.Angles(0, 0, math.rad(side * 22))
+		table.insert(pieces, {
+			size = Vector3.new(2.4, 0.12, 1.3),
+			offset = wing,
+			color = Color3.fromRGB(235, 245, 255),
+			transparency = 0.45,
+		})
+	end
+	addSimpleEyes(pieces, Vector3.new(0, 1.55, -1.55), 0.68)
+	return pieces
+end
+
+local function limb(from: Vector3, to: Vector3, width: number, color: Color3): Rig.Piece
+	local length = (to - from).Magnitude
+	return {
+		size = Vector3.new(width, width, length + width * 0.5),
+		offset = CFrame.lookAt(from:Lerp(to, 0.5), to),
+		color = color,
+	}
+end
+
+-- Jefe: grande, redonda y con muchos ojos; asusta sin ser desagradable.
+function Models.wolfSpider(): { Rig.Piece }
+	local fur = Color3.fromRGB(122, 90, 112)
+	local dark = fur:Lerp(BLACK, 0.45)
+	local pieces = {
+		piece(Vector3.new(10, 8.5, 11), Vector3.new(0, 6.5, 4.5), fur),
+		piece(Vector3.new(4, 1.2, 6), Vector3.new(0, 10.4, 4.5), fur:Lerp(WHITE, 0.3)),
+		piece(Vector3.new(8, 6, 6.5), Vector3.new(0, 5, -2.5), dark),
+	}
+	for side = -1, 1, 2 do
+		for index = 0, 3 do
+			local z = -3.5 + index * 2.2
+			local hip = Vector3.new(side * 3, 4.8, z)
+			local knee = Vector3.new(side * 8.5, 8, z + (index - 1.5) * 1.6)
+			local foot = Vector3.new(side * 11, 0.4, z + (index - 1.5) * 3)
+			table.insert(pieces, limb(hip, knee, 1.2, dark))
+			table.insert(pieces, limb(knee, foot, 0.9, fur))
+		end
+		table.insert(
+			pieces,
+			piece(Vector3.new(1, 2.4, 1), Vector3.new(side * 1.2, 2.6, -5.2), WHITE)
+		)
+		local small = Vector3.new(side * 2.9, 7, -4.9)
+		table.insert(pieces, piece(Vector3.one * 1.1, small, Color3.fromRGB(255, 120, 130)))
+	end
+	addSimpleEyes(pieces, Vector3.new(0, 6, -5.6), 2.4)
 	return pieces
 end
 

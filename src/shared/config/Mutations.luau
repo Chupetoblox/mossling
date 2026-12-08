@@ -63,7 +63,7 @@ Mutations.list = {
 	{
 		id = "shell",
 		icon = "🛡️",
-		enabled = false,
+		enabled = true,
 		displayName = "Shell",
 		description = "A shield that grows back.",
 		weight = 9,
