@@ -1,0 +1,58 @@
+--!strict
+-- Única declaración de remotes. El server los crea; el cliente los espera.
+
+local RateLimiter = require("../logic/RateLimiter")
+
+export type Definition = {
+	name: string,
+	className: "RemoteEvent" | "UnreliableRemoteEvent",
+	-- Obligatorio en los remotes que escucha el server.
+	limit: RateLimiter.Limit?,
+}
+
+local Remotes = {}
+
+Remotes.folderName = "Remotes"
+
+local function toServer(name: string, burst: number, perSecond: number): Definition
+	return {
+		name = name,
+		className = "RemoteEvent",
+		limit = { burst = burst, perSecond = perSecond },
+	}
+end
+
+local function toClient(name: string): Definition
+	return { name = name, className = "RemoteEvent" }
+end
+
+-- Cliente -> server.
+Remotes.clientReady = toServer("ClientReady", 3, 0.5)
+Remotes.purchaseUpgrade = toServer("PurchaseUpgrade", 5, 3)
+Remotes.startRun = toServer("StartRun", 2, 0.5)
+Remotes.arenaReady = toServer("ArenaReady", 2, 0.5)
+Remotes.leaveRun = toServer("LeaveRun", 2, 0.5)
+
+-- Server -> cliente.
+Remotes.profileUpdated = toClient("ProfileUpdated")
+Remotes.runState = toClient("RunState")
+Remotes.runProgress = toClient("RunProgress")
+Remotes.entityChanges = toClient("EntityChanges")
+-- Posiciones: se pueden perder, la siguiente las corrige.
+Remotes.entitySnapshot =
+	{ name = "EntitySnapshot", className = "UnreliableRemoteEvent" } :: Definition
+
+Remotes.all = {
+	Remotes.clientReady,
+	Remotes.purchaseUpgrade,
+	Remotes.startRun,
+	Remotes.arenaReady,
+	Remotes.leaveRun,
+	Remotes.profileUpdated,
+	Remotes.runState,
+	Remotes.runProgress,
+	Remotes.entityChanges,
+	Remotes.entitySnapshot,
+} :: { Definition }
+
+return Remotes

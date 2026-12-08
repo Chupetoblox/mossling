@@ -1,0 +1,23 @@
+--!strict
+-- Único punto de entrada del cliente.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bootstrap = require(Shared.util.Bootstrap)
+
+local client = script.Parent
+
+local modules: { Bootstrap.Module } = {
+	require(client.controllers.ProfileController) :: Bootstrap.Module,
+	require(client.controllers.RunController) :: Bootstrap.Module,
+	require(client.controllers.WorldController) :: Bootstrap.Module,
+	require(client.controllers.BugController) :: Bootstrap.Module,
+	require(client.controllers.EntityController) :: Bootstrap.Module,
+	require(client.controllers.CameraController) :: Bootstrap.Module,
+	require(client.controllers.HudController) :: Bootstrap.Module,
+}
+
+if Bootstrap.run(modules, warn) then
+	print(`[Boot] client ready ({#modules} modules)`)
+end

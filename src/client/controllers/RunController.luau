@@ -1,0 +1,51 @@
+--!strict
+-- Refleja el estado de la run que decide el server.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Run = require(Shared.config.Run)
+local Payloads = require(Shared.net.Payloads)
+local Remotes = require(Shared.net.Remotes)
+local Signal = require(Shared.util.Signal)
+local ClientNet = require(script.Parent.Parent.net.ClientNet)
+
+local RunController = {}
+
+RunController.name = "RunController"
+RunController.stateChanged = Signal.new() :: Signal.Signal<Payloads.RunState>
+RunController.progressed = Signal.new() :: Signal.Signal<Payloads.RunProgress>
+
+local current: Payloads.RunState = {
+	status = "hub",
+	runId = 0,
+	origin = Vector3.new(0, Run.surfaceHeight, 0),
+}
+
+function RunController.get(): Payloads.RunState
+	return current
+end
+
+function RunController.requestStart()
+	ClientNet.send(Remotes.startRun)
+end
+
+function RunController.requestLeave()
+	ClientNet.send(Remotes.leaveRun)
+end
+
+function RunController.confirmArena(runId: number)
+	ClientNet.send(Remotes.arenaReady, runId)
+end
+
+function RunController.init()
+	ClientNet.listen(Remotes.runState, function(state: Payloads.RunState)
+		current = state
+		RunController.stateChanged.fire(state)
+	end)
+	ClientNet.listen(Remotes.runProgress, function(progress: Payloads.RunProgress)
+		RunController.progressed.fire(progress)
+	end)
+end
+
+return RunController

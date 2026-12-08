@@ -1,0 +1,71 @@
+# Phase 0 + vertical slice — plan
+
+Full task and acceptance criteria: `C:\Dev\Vault\Vault\Task\mossling-fase0-vertical-slice.md`.
+
+## Phases
+
+Each phase ends with a Studio playtest (clean Output, screenshots) and small commits.
+
+| # | Phase | Delivers | Status |
+|---|---|---|---|
+| 0 | Foundation | Rokit toolchain, Rojo project, boot order, typed and rate-limited remotes, ProfileStore with versioned schema, config modules, Lune tests, GitHub Actions CI | done |
+| 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | done |
+| 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | pending |
+| 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | pending |
+| 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | pending |
+| 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | pending |
+| 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | meadow and lighting first pass done |
+| 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | pending |
+
+## Decisions
+
+- Test runner: Lune instead of TestEZ, so pure-logic specs run headless in CI.
+- Pure logic lives in `src/shared` without Roblox API dependencies so Lune can require it.
+- Work happens on `feature/foundation-vertical-slice`, branched from `develop`.
+- Strict mode is enforced with `luau-lsp analyze` (local and CI), not only declared.
+- `src/shared` modules use relative string requires, which resolve both in Roblox and in Lune.
+- Studio has its own data store (`PlayerDataStudio`) so playtests never touch live data.
+- The meadow and the golden-hour preset were pulled ahead of phase 1: they set the scale the camera, bug and arena are built on. Scenery is generated from source with a fixed seed.
+
+- Each client generates its own scenery (hub or its arena); the server only keeps invisible collision for the hub. Arenas are 800 studs apart and `StreamingEnabled` is off.
+- Enemies are server data from phase 1 (reliable spawn/remove events, unreliable position snapshots, pooled rendering), so phase 4 only adds behaviours, boss and scaling.
+- The server follows its own copy of the player position at no more than walk speed, so teleporting does not collect food.
+- Only the first horde phase (`Run.unlockedPhases`) is active until phase 4.
+
+## Setup status
+
+- [x] Mandatory reading.
+- [x] Branch created from `develop`.
+- [x] `CLAUDE.md`.
+- [x] `Roblox_Studio` MCP registered at user scope; server answers a `tools/list` probe.
+- [x] Session restart so the MCP tools load; Workspace listed through the MCP.
+
+## Reference notes
+
+Used: Viral Game Anatomy, Pricing Curves and Upgrade Costs, Session Locking and Profile Libraries,
+Data Schema Design and Migrations, Project Structure and Bootstrapping, Server Authority and
+Validation, RemoteEvents/Unreliable Remotes, Interest Management, Snapshot Interpolation,
+Lighting Untextured Art in Roblox.
+
+`vip-locked` (skipped, use Creator Docs): Game Feel and Juice, Player Data Saving, Lighting Presets,
+Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
+
+## Verification log
+
+- Phase 0: format, lint, type check, 28 specs and build pass. Studio playtest: both sides boot,
+  profile snapshot round-trips, invalid purchase payloads are ignored, a burst of 30 requests is cut
+  to 3 by the rate limiter.
+
+- Phase 1: 36 specs. Studio playtest: button and portal start a run, eating and auto bite grow the bug
+  (Size 23 with 10 aphids defeated in 45 s), camera zooms out, jump, leave and death return to the hub.
+  Layout checked on a simulated Galaxy A06 (not on real hardware).
+- Performance in Studio on the development PC: about 55 FPS in the hub and 45 FPS in a run with 85
+  entities. Hiding the entities, scenery shadows or depth of field did not change it meaningfully.
+
+## Open items
+
+- Real phone test and a frame budget for low-end devices (phase 4, together with the horde measurement).
+
+- Persistence across sessions needs a published place with Studio API access (see `DEVELOPMENT.md`).
+- Rojo plugin is installed and `rojo serve` answers; connecting it is a manual click in Studio.
+- CI has not run yet: it will on the first push, which waits for approval.

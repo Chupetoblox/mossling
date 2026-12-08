@@ -1,0 +1,55 @@
+--!strict
+-- Modelo visual de elipsoides que se mueve y escala como una sola pieza.
+
+local Props = require(script.Parent.Parent.world.Props)
+
+export type Piece = {
+	size: Vector3,
+	offset: CFrame,
+	color: Color3,
+	material: Enum.Material?,
+}
+
+export type Rig = {
+	model: Model,
+	parts: { BasePart },
+	pieces: { Piece },
+	scale: number,
+}
+
+local Rig = {}
+
+function Rig.build(name: string, pieces: { Piece }): Rig
+	local model = Instance.new("Model")
+	model.Name = name
+	local parts: { BasePart } = {}
+	for index, piece in pieces do
+		local part = Props.ellipsoid(model, piece.size, piece.offset, piece.color)
+		part.Material = piece.material or Enum.Material.SmoothPlastic
+		-- Solo las piezas grandes dan sombra: cada sombra que se mueve se recalcula.
+		part.CastShadow = piece.size.Magnitude > 2.4
+		parts[index] = part
+	end
+	return { model = model, parts = parts, pieces = pieces, scale = 1 }
+end
+
+function Rig.setScale(rig: Rig, scale: number)
+	if math.abs(scale - rig.scale) < 0.001 then
+		return
+	end
+	rig.scale = scale
+	for index, part in rig.parts do
+		part.Size = rig.pieces[index].size * scale
+	end
+end
+
+-- Agrega las posiciones al lote que se mueve una vez por cuadro.
+function Rig.place(rig: Rig, root: CFrame, parts: { BasePart }, cframes: { CFrame })
+	for index, part in rig.parts do
+		local offset = rig.pieces[index].offset
+		table.insert(parts, part)
+		table.insert(cframes, root * (offset.Rotation + offset.Position * rig.scale))
+	end
+end
+
+return Rig
