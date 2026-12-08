@@ -82,7 +82,9 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
 - Phase 4: 60 specs. Headless bot runs of the full timeline: 6 minutes, peak 121 enemies, about 0.2 ms of
   simulation per server step; a bot that keeps its distance wins 3 of 4, one that does not dies to the boss.
   Studio playtests with shortened timelines: horde, boss arrival, telegraphs, shell bubble, defeat and
-  victory summaries (desktop and simulated Galaxy A06). A full 6-minute run has not been played by hand.
+  victory summaries (desktop and simulated Galaxy A06). One real-timeline run by a bot in Studio: ladybug
+  at 2:22, up to 110 enemies, never under 36 FPS, defeated by the horde at 4:30, back to the hub on its
+  own. Nobody has played a full run by hand yet.
 - Horde performance in Studio on the development PC, worst case with 120 enemies around the player:
   about 40 FPS (46 in a normal run, 55 in the hub).
 
