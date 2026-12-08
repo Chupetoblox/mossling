@@ -38,6 +38,16 @@ function Progression.formById(id: Forms.FormId): Forms.Form
 	return Forms.ordered[1]
 end
 
+-- La próxima forma a conseguir; con todas conseguidas, la última.
+function Progression.formGoal(size: number): Forms.Form
+	for _, form in Forms.ordered do
+		if form.requiredSize > size then
+			return form
+		end
+	end
+	return Forms.ordered[#Forms.ordered]
+end
+
 function Progression.formForSize(size: number): Forms.Form
 	local result = Forms.ordered[1]
 	for _, form in Forms.ordered do

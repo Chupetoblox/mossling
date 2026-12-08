@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Payloads = require(Shared.net.Payloads)
+local FormGoalPanel = require(script.Parent.Parent.ui.FormGoalPanel)
 local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
@@ -26,6 +27,7 @@ type Hud = {
 	badge: Frame,
 	sizeLabel: TextLabel,
 	xpBar: XpBar.XpBar,
+	formGoal: FormGoalPanel.FormGoalPanel,
 	badgeScale: UIScale,
 }
 
@@ -63,6 +65,7 @@ local function createHud(): Hud
 		badge = badge,
 		sizeLabel = sizeLabel,
 		xpBar = XpBar.create(screen),
+		formGoal = FormGoalPanel.create(screen),
 		badgeScale = badgeScale,
 	}
 end
@@ -72,6 +75,7 @@ local function showState(hud: Hud, status: Payloads.RunStatus)
 	hud.leaveButton.Visible = status == "active"
 	hud.badge.Visible = status == "active"
 	hud.xpBar.setVisible(status == "active")
+	hud.formGoal.setVisible(status == "active")
 	if status ~= "active" then
 		hud.sizeLabel.Text = "Size 0"
 	end
@@ -83,6 +87,7 @@ local function showGain(hud: Hud, progress: Payloads.RunProgress)
 		return
 	end
 	hud.sizeLabel.Text = `Size {progress.size}`
+	hud.formGoal.set(progress.size)
 	hud.badgeScale.Scale = 1.25
 	TweenService:Create(hud.badgeScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 })
 		:Play()
@@ -111,6 +116,9 @@ function HudController.start()
 	MetamorphosisController.playingChanged.connect(function(playing)
 		cinematic = playing
 		refreshVisibility()
+		if not playing and RunController.get().status == "active" then
+			hud.formGoal.celebrate()
+		end
 	end)
 	RunController.progressed.connect(function(progress)
 		showGain(hud, progress)

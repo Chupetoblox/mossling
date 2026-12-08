@@ -36,6 +36,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Dash is client movement; the server grants it a matching distance allowance that recharges with the dash cooldown.
 - The chrysalis is the transition itself, not a playable form: larva → cocoon → ladybug at Size 60. The server freezes the arena for the cinematic and applies the adult bonus (speed +10%, bite +25%) when it ends.
 - Audio comes from the Pro Sound Effects library available in Roblox (`config/Audio.luau`).
+- A card on the left shows the next form as a black silhouette with the Size to reach; it takes its colours when unlocked.
 
 ## Setup status
 
