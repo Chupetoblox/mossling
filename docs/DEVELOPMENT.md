@@ -44,6 +44,10 @@ rojo build default.project.json -o mossling.rbxl
   rate limit and the parser before a handler runs.
 - `src/shared/logic` is pure Luau with relative string requires, so Lune can test it headless.
 - `src/shared/config` holds all tuning data.
+- Runs: `RunSessionService` owns the lifecycle (hub → preparing → active), `RunSession` advances
+  `ArenaSim` (pure, tested) and publishes the changes. Clients only render.
+- Scenery is built by each client (`src/client/world`), so server cost does not grow with parts per
+  player. Terrain written by a client is local.
 - `DataService` owns persistence (ProfileStore). The schema is versioned in `ProfileSchema`: add a
   migration step and bump `currentVersion`; never edit a released step.
 

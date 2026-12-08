@@ -9,7 +9,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | # | Phase | Delivers | Status |
 |---|---|---|---|
 | 0 | Foundation | Rokit toolchain, Rojo project, boot order, typed and rate-limited remotes, ProfileStore with versioned schema, config modules, Lune tests, GitHub Actions CI | done |
-| 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | pending |
+| 1 | Base run | Hub, Start Run portal, per-player arena, third-person controls (PC + touch), growing camera, auto attack, eating = +1 Size | done |
 | 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | pending |
 | 3 | Metamorphosis | Larva → chrysalis → adult ladybug cinematic (cocoon, pause, reveal, VFX, sound) | pending |
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | pending |
@@ -26,6 +26,11 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - `src/shared` modules use relative string requires, which resolve both in Roblox and in Lune.
 - Studio has its own data store (`PlayerDataStudio`) so playtests never touch live data.
 - The meadow and the golden-hour preset were pulled ahead of phase 1: they set the scale the camera, bug and arena are built on. Scenery is generated from source with a fixed seed.
+
+- Each client generates its own scenery (hub or its arena); the server only keeps invisible collision for the hub. Arenas are 800 studs apart and `StreamingEnabled` is off.
+- Enemies are server data from phase 1 (reliable spawn/remove events, unreliable position snapshots, pooled rendering), so phase 4 only adds behaviours, boss and scaling.
+- The server follows its own copy of the player position at no more than walk speed, so teleporting does not collect food.
+- Only the first horde phase (`Run.unlockedPhases`) is active until phase 4.
 
 ## Setup status
 
@@ -51,7 +56,15 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
   profile snapshot round-trips, invalid purchase payloads are ignored, a burst of 30 requests is cut
   to 3 by the rate limiter.
 
+- Phase 1: 36 specs. Studio playtest: button and portal start a run, eating and auto bite grow the bug
+  (Size 23 with 10 aphids defeated in 45 s), camera zooms out, jump, leave and death return to the hub.
+  Layout checked on a simulated Galaxy A06 (not on real hardware).
+- Performance in Studio on the development PC: about 55 FPS in the hub and 45 FPS in a run with 85
+  entities. Hiding the entities, scenery shadows or depth of field did not change it meaningfully.
+
 ## Open items
+
+- Real phone test and a frame budget for low-end devices (phase 4, together with the horde measurement).
 
 - Persistence across sessions needs a published place with Studio API access (see `DEVELOPMENT.md`).
 - Rojo plugin is installed and `rojo serve` answers; connecting it is a manual click in Studio.
