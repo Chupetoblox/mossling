@@ -59,6 +59,7 @@ docs         plan and technical notes
 
 - Branch from `develop` (`feature/...`); never commit to `develop` or `main` directly.
 - Small commits. Commit messages, PRs and issues in English.
+- Never add co-author or AI attribution lines to commits or PR descriptions.
 - **Do not push or open a PR until the user has seen screenshots/recording and approved.**
 - PRs target `develop`. After the PR, add one entry to `C:\Dev\Vault\Vault\Wiki\mossling-bitacora.md` (append only).
 
