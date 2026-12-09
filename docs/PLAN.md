@@ -13,7 +13,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | done |
 | 3 | Metamorphosis | Metamorphosis cinematic (cocoon, pause, reveal, VFX, sound) through a ladder of distinct bugs | done |
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | done |
-| 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | built; saving across sessions still to be verified |
+| 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | done |
 | 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | meadow and lighting first pass done |
 | 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | pending |
 
@@ -100,13 +100,13 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
 - Phase 5: 67 specs. Studio playtest on the local place (data kept in memory): a run pays DNA, the bug moves
   into the terrarium, upgrades can be bought and change the income, a full terrarium renders with the four
   forms. Summary, upgrade tree and welcome card checked on a simulated Galaxy A06 (welcome amount forced).
+- Phase 5 in the published place: DNA, an upgrade and three residents survived rejoining, and three minutes
+  away paid the expected offline DNA with its welcome card.
 
 ## Open items
 
-- Verify in the published place that DNA, upgrades and terrarium survive a rejoin, and the offline income.
 - Terraria of several players at once have not been seen (needs a multiplayer test).
 
 - Real phone test: the frame budget on low-end devices is still unknown.
 
-- Persistence across sessions needs a published place with Studio API access (see `DEVELOPMENT.md`).
 - Rojo plugin is installed and `rojo serve` answers; connecting it is a manual click in Studio.
