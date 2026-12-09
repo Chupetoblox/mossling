@@ -8,6 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProfileSchema = require(Shared.logic.ProfileSchema)
+local Terrarium = require(Shared.logic.Terrarium)
 local Signal = require(Shared.util.Signal)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 
@@ -26,6 +27,8 @@ DataService.profileLoaded = Signal.new() :: Signal.Signal<Player>
 
 local store = ProfileStore.New(STORE_NAME, ProfileSchema.default())
 local profiles: { [Player]: PlayerProfile } = {}
+-- ADN que juntó el terrario mientras el jugador no estaba.
+local offlineDna: { [Player]: number } = {}
 
 local function stampLastSeen(profile: PlayerProfile)
 	profile.Data.lastSeenAt = os.time()
@@ -70,6 +73,7 @@ local function loadPlayer(player: Player)
 		player:Kick(LOAD_FAILED_MESSAGE)
 		return
 	end
+	offlineDna[player] = Terrarium.collectOffline(data, os.time())
 	profile.Data = data :: any
 
 	if player.Parent ~= Players then
@@ -82,6 +86,7 @@ local function loadPlayer(player: Player)
 end
 
 local function releasePlayer(player: Player)
+	offlineDna[player] = nil
 	local profile = profiles[player]
 	if profile then
 		profile:EndSession()
@@ -95,6 +100,10 @@ function DataService.get(player: Player): ProfileSchema.ProfileData?
 		return nil
 	end
 	return profile.Data
+end
+
+function DataService.offlineDna(player: Player): number
+	return offlineDna[player] or 0
 end
 
 function DataService.start()

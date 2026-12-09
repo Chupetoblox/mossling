@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Payloads = require(Shared.net.Payloads)
 local Remotes = require(Shared.net.Remotes)
 local ServerNet = require(script.Parent.Parent.net.ServerNet)
 local DataService = require(script.Parent.DataService)
@@ -15,7 +16,9 @@ ProfileSyncService.name = "ProfileSyncService"
 function ProfileSyncService.publish(player: Player)
 	local data = DataService.get(player)
 	if data then
-		ServerNet.send(Remotes.profileUpdated, player, data)
+		local snapshot: Payloads.ProfileSnapshot =
+			{ data = data, offlineDna = DataService.offlineDna(player) }
+		ServerNet.send(Remotes.profileUpdated, player, snapshot)
 	end
 end
 

@@ -8,6 +8,7 @@ local Biomes = require(Shared.config.Biomes)
 local Hub = require(Shared.config.Hub)
 local Run = require(Shared.config.Run)
 local Payloads = require(Shared.net.Payloads)
+local Signal = require(Shared.util.Signal)
 local MeadowBuilder = require(script.Parent.Parent.world.MeadowBuilder)
 local Portal = require(script.Parent.Parent.world.Portal)
 local RunController = require(script.Parent.RunController)
@@ -17,6 +18,8 @@ local WALL_SEGMENTS = 36
 local WorldController = {}
 
 WorldController.name = "WorldController"
+-- Se avisa con true cuando el escenario nuevo es el hub.
+WorldController.sceneShown = Signal.new() :: Signal.Signal<boolean>
 
 local scene: Model? = nil
 local sceneOrigin: Vector3? = nil
@@ -56,6 +59,7 @@ local function show(origin: Vector3, isHub: boolean)
 	end
 	addBoundary(meadow, origin, playRadius())
 	scene, sceneOrigin = meadow, origin
+	WorldController.sceneShown.fire(isHub)
 end
 
 local function onState(state: Payloads.RunState)

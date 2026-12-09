@@ -13,7 +13,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 2 | Mutations | XP curve, soft pause, 1-of-3 cards, at least 6 mutations with 3 levels | done |
 | 3 | Metamorphosis | Metamorphosis cinematic (cocoon, pause, reveal, VFX, sound) through a ladder of distinct bugs | done |
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | done |
-| 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | pending |
+| 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | built; saving across sessions still to be verified |
 | 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | meadow and lighting first pass done |
 | 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | pending |
 
@@ -21,7 +21,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 
 - Test runner: Lune instead of TestEZ, so pure-logic specs run headless in CI.
 - Pure logic lives in `src/shared` without Roblox API dependencies so Lune can require it.
-- Feature branches start from `develop`; phases 2 and 3 are on `feature/mutations-and-metamorphosis`.
+- Feature branches start from `develop`; phase 5 is on `feature/meta-and-terrarium`.
 - Strict mode is enforced with `luau-lsp analyze` (local and CI), not only declared.
 - `src/shared` modules use relative string requires, which resolve both in Roblox and in Lune.
 - Studio has its own data store (`PlayerDataStudio`) so playtests never touch live data.
@@ -37,7 +37,10 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Audio comes from the Pro Sound Effects library available in Roblox (`config/Audio.luau`).
 - A card on the left shows the next form as a black silhouette with the Size to reach; it takes its colours when unlocked.
 - Damage, shield and run outcome are decided by the server. One short breather between hits keeps a crowd from erasing the player.
-- Victory or defeat freezes the arena and shows a summary; DNA is added to it in phase 5.
+- Victory or defeat freezes the arena and shows a summary with the DNA earned. Leaving a run early pays nothing.
+- The final bug of a run moves into a terrarium of 4 slots, which keeps the 4 that earn the most.
+- Terrarium income is paid by the server every second; offline income is added once when the profile loads (half rate, up to 8 hours).
+- Each player's terrarium is replicated as player attributes and drawn by every client on rings around the hub.
 - Enemies are drawn without their own shadows and slightly smaller than their model; the far ones update every third frame.
 
 ## Setup status
@@ -94,7 +97,14 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
   simulated Galaxy A06). Headless bot runs at the real thresholds: a careful bot wins 4 of 4, a reckless
   one dies to the boss; the bot reaches each bug faster than a person would.
 
+- Phase 5: 67 specs. Studio playtest on the local place (data kept in memory): a run pays DNA, the bug moves
+  into the terrarium, upgrades can be bought and change the income, a full terrarium renders with the four
+  forms. Summary, upgrade tree and welcome card checked on a simulated Galaxy A06 (welcome amount forced).
+
 ## Open items
+
+- Verify in the published place that DNA, upgrades and terrarium survive a rejoin, and the offline income.
+- Terraria of several players at once have not been seen (needs a multiplayer test).
 
 - Real phone test: the frame budget on low-end devices is still unknown.
 

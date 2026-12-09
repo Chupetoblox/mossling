@@ -10,6 +10,7 @@ local Run = require(Shared.config.Run)
 local ArenaSim = require(Shared.logic.ArenaSim)
 local ArenaState = require(Shared.logic.ArenaState)
 local Leveling = require(Shared.logic.Leveling)
+local Terrarium = require(Shared.logic.Terrarium)
 local Payloads = require(Shared.net.Payloads)
 local RunPublisher = require(script.Parent.RunPublisher)
 
@@ -28,6 +29,9 @@ export type RunSession = {
 	-- Número de la última oferta enviada, para no repetirla.
 	sentOffer: number,
 }
+
+-- Cobra la run terminada; lo resuelve quien conoce los datos del jugador.
+export type Settle = (player: Player, run: Terrarium.RunSummary) -> Terrarium.Reward
 
 local RunSessionModule = {}
 
@@ -140,6 +144,18 @@ local function publishForm(session: RunSession, state: ArenaState.State, events:
 	end
 end
 
+local function publishResult(session: RunSession, state: ArenaState.State, settle: Settle)
+	local reward = settle(session.player, {
+		size = state.size,
+		formId = state.formId,
+		victory = state.outcome == "victory",
+		owned = state.owned,
+	})
+	applyMovement(session, state)
+	RunPublisher.vitals(session.player, session.runId, state, false)
+	RunPublisher.result(session.player, session.runId, state, reward)
+end
+
 local function publishStep(session: RunSession, state: ArenaState.State, events: ArenaState.Events)
 	RunPublisher.entities(session.player, session.runId, events)
 	if events.gained > 0 then
@@ -154,11 +170,6 @@ local function publishStep(session: RunSession, state: ArenaState.State, events:
 	publishOffer(session, state)
 	if events.hurt > 0 or events.bossSpawned then
 		RunPublisher.vitals(session.player, session.runId, state, events.hurt > 0)
-	end
-	if events.finished then
-		applyMovement(session, state)
-		RunPublisher.vitals(session.player, session.runId, state, false)
-		RunPublisher.result(session.player, session.runId, state)
 	end
 end
 
@@ -176,7 +187,7 @@ local function publishPeriodic(session: RunSession, state: ArenaState.State, dt:
 	end
 end
 
-function RunSessionModule.step(session: RunSession, dt: number)
+function RunSessionModule.step(session: RunSession, dt: number, settle: Settle)
 	local state = session.state
 	local input = state and readInput(session)
 	if not state or not input then
@@ -186,7 +197,11 @@ function RunSessionModule.step(session: RunSession, dt: number)
 		session.finishedFor += dt
 		return
 	end
-	publishStep(session, state, ArenaSim.step(state, biome(), input, dt, roll(session)))
+	local events = ArenaSim.step(state, biome(), input, dt, roll(session))
+	publishStep(session, state, events)
+	if events.finished then
+		publishResult(session, state, settle)
+	end
 	publishPeriodic(session, state, dt)
 end
 

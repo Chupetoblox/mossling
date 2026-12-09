@@ -12,6 +12,7 @@ local modules: { Bootstrap.Module } = {
 	require(client.controllers.ProfileController) :: Bootstrap.Module,
 	require(client.controllers.RunController) :: Bootstrap.Module,
 	require(client.controllers.WorldController) :: Bootstrap.Module,
+	require(client.controllers.TerrariumController) :: Bootstrap.Module,
 	require(client.controllers.BugController) :: Bootstrap.Module,
 	require(client.controllers.EntityController) :: Bootstrap.Module,
 	require(client.controllers.CameraController) :: Bootstrap.Module,
@@ -22,6 +23,7 @@ local modules: { Bootstrap.Module } = {
 	require(client.controllers.DangerController) :: Bootstrap.Module,
 	require(client.controllers.ResultController) :: Bootstrap.Module,
 	require(client.controllers.HudController) :: Bootstrap.Module,
+	require(client.controllers.MetaController) :: Bootstrap.Module,
 }
 
 if Bootstrap.run(modules, warn) then

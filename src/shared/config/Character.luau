@@ -12,4 +12,8 @@ Character.sizeAttribute = "BugSize"
 -- Forma actual del bicho (lo escribe solo el server).
 Character.formAttribute = "BugForm"
 
+-- Atributos del jugador que describen su terrario del hub.
+Character.terrariumAttribute = "Terrarium"
+Character.plotAttribute = "TerrariumPlot"
+
 return Character

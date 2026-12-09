@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArenaState = require(Shared.logic.ArenaState)
 local Progression = require(Shared.logic.Progression)
 local Snapshot = require(Shared.logic.Snapshot)
+local Terrarium = require(Shared.logic.Terrarium)
 local Payloads = require(Shared.net.Payloads)
 local Remotes = require(Shared.net.Remotes)
 local ServerNet = require(script.Parent.Parent.net.ServerNet)
@@ -93,7 +94,12 @@ function RunPublisher.vitals(player: Player, runId: number, state: ArenaState.St
 	ServerNet.send(Remotes.runVitals, player, payload)
 end
 
-function RunPublisher.result(player: Player, runId: number, state: ArenaState.State)
+function RunPublisher.result(
+	player: Player,
+	runId: number,
+	state: ArenaState.State,
+	reward: Terrarium.Reward
+)
 	local payload: Payloads.RunResult = {
 		runId = runId,
 		victory = state.outcome == "victory",
@@ -101,6 +107,8 @@ function RunPublisher.result(player: Player, runId: number, state: ArenaState.St
 		formId = state.formId,
 		owned = state.owned,
 		elapsed = state.elapsed,
+		dna = reward.dna,
+		joinedTerrarium = reward.joined,
 	}
 	ServerNet.send(Remotes.runResult, player, payload)
 end

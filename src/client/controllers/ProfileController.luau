@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProfileSchema = require(Shared.logic.ProfileSchema)
+local Payloads = require(Shared.net.Payloads)
 local Remotes = require(Shared.net.Remotes)
 local Signal = require(Shared.util.Signal)
 local ClientNet = require(script.Parent.Parent.net.ClientNet)
@@ -16,9 +17,17 @@ ProfileController.changed = Signal.new() :: Signal.Signal<ProfileSchema.ProfileD
 
 local current: ProfileSchema.ProfileData? = nil
 
-local function apply(data: ProfileSchema.ProfileData)
-	current = data
-	ProfileController.changed.fire(data)
+local offline = 0
+
+local function apply(snapshot: Payloads.ProfileSnapshot)
+	current = snapshot.data
+	offline = snapshot.offlineDna
+	ProfileController.changed.fire(snapshot.data)
+end
+
+-- Lo que juntó el terrario antes de entrar.
+function ProfileController.offlineDna(): number
+	return offline
 end
 
 function ProfileController.get(): ProfileSchema.ProfileData?

@@ -10,11 +10,14 @@ local CharacterConfig = require(Shared.config.Character)
 local Run = require(Shared.config.Run)
 local Guard = require(Shared.logic.Guard)
 local SlotPool = require(Shared.logic.SlotPool)
+local Terrarium = require(Shared.logic.Terrarium)
 local Remotes = require(Shared.net.Remotes)
 local ServerNet = require(script.Parent.Parent.net.ServerNet)
 local RunSession = require(script.Parent.Parent.run.RunSession)
 local DataService = require(script.Parent.DataService)
 local HubService = require(script.Parent.HubService)
+local ProfileSyncService = require(script.Parent.ProfileSyncService)
+local TerrariumService = require(script.Parent.TerrariumService)
 
 -- Evita que el portal reinicie una run apenas se vuelve al hub.
 local RESTART_COOLDOWN_SECONDS = 3
@@ -124,9 +127,21 @@ local function parseRunId(value: unknown): number?
 	return Guard.integer(value, 1, 2 ^ 31)
 end
 
+-- Sin datos cargados la run no paga nada.
+local function settle(player: Player, run: Terrarium.RunSummary): Terrarium.Reward
+	local data = DataService.get(player)
+	if not data then
+		return { dna = 0, joined = false }
+	end
+	local reward = Terrarium.settleRun(data, run, os.time())
+	ProfileSyncService.publish(player)
+	TerrariumService.refresh(player)
+	return reward
+end
+
 local function stepAll(dt: number)
 	for _, session in sessions do
-		RunSession.step(session, dt)
+		RunSession.step(session, dt, settle)
 		if RunSession.expired(session) then
 			leave(session.player)
 		end

@@ -13,6 +13,7 @@ local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
 local MetamorphosisController = require(script.Parent.MetamorphosisController)
+local ResultController = require(script.Parent.ResultController)
 local RunController = require(script.Parent.RunController)
 
 local AbilityController = {}
@@ -91,10 +92,20 @@ end
 
 function AbilityController.init()
 	RunController.buildChanged.connect(apply)
-	MetamorphosisController.playingChanged.connect(function(playing)
+	-- El botón se esconde durante la cinemática y en el resumen.
+	local cinematic, result = false, false
+	local function refreshScreen()
 		if screen then
-			screen.Enabled = not playing
+			screen.Enabled = not cinematic and not result
 		end
+	end
+	MetamorphosisController.playingChanged.connect(function(playing)
+		cinematic = playing
+		refreshScreen()
+	end)
+	ResultController.openChanged.connect(function(open)
+		result = open
+		refreshScreen()
 	end)
 	RunController.stateChanged.connect(function(state)
 		if state.status ~= "active" then

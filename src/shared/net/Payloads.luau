@@ -1,6 +1,14 @@
 --!strict
 -- Formas de los datos que viajan por los remotes.
 
+local ProfileSchema = require("../logic/ProfileSchema")
+
+export type ProfileSnapshot = {
+	data: ProfileSchema.ProfileData,
+	-- Ganado por el terrario antes de esta sesión.
+	offlineDna: number,
+}
+
 export type RunStatus = "hub" | "preparing" | "active"
 
 export type RunState = {
@@ -64,6 +72,8 @@ export type RunResult = {
 	formId: string,
 	owned: { [string]: number },
 	elapsed: number,
+	dna: number,
+	joinedTerrarium: boolean,
 }
 
 export type CombatEffects = {

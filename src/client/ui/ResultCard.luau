@@ -32,7 +32,7 @@ local function buildSummary(owned: { [string]: number }): string
 end
 
 function ResultCard.build(parent: Instance, result: Payloads.RunResult, onContinue: () -> ()): Frame
-	local card = Widgets.panel(parent, UDim2.fromOffset(460, 390), Theme.colors.cream)
+	local card = Widgets.panel(parent, UDim2.fromOffset(460, 420), Theme.colors.cream)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
 	local corner = card:FindFirstChildOfClass("UICorner") :: UICorner
@@ -40,15 +40,20 @@ function ResultCard.build(parent: Instance, result: Payloads.RunResult, onContin
 
 	local seconds = math.floor(result.elapsed)
 	local form = Progression.formById(result.formId :: any).displayName
-	line(card, if result.victory then "🏆 Victory!" else "💫 Squished!", 46, 20)
-	line(card, `Size {result.size}`, 38, 92)
-	line(card, `{form}  •  {string.format("%d:%02d", seconds // 60, seconds % 60)}`, 26, 146)
-	line(card, buildSummary(result.owned), 28, 192)
+	line(card, if result.victory then "🏆 Victory!" else "💫 Squished!", 46, 12)
+	line(card, `Size {result.size}`, 38, 76)
+	line(card, `{form}  •  {string.format("%d:%02d", seconds // 60, seconds % 60)}`, 26, 128)
+	line(card, buildSummary(result.owned), 28, 170)
+	line(card, `+{result.dna} 🧬 DNA`, 40, 216)
+	local home = if result.joinedTerrarium
+		then "Your bug moved into the terrarium!"
+		else "Your terrarium has stronger bugs"
+	line(card, home, 20, 272)
 
 	local size = UDim2.fromOffset(300, 68)
 	local button = Widgets.button(card, "Back to garden", size, Theme.colors.leaf, onContinue)
 	button.AnchorPoint = Vector2.new(0.5, 1)
-	button.Position = UDim2.new(0.5, 0, 1, -22)
+	button.Position = UDim2.new(0.5, 0, 1, -18)
 	return card
 end
 

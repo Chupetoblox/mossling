@@ -80,17 +80,22 @@ function Economy.runReward(result: RunResult): number
 	return math.floor(total)
 end
 
+-- Lo que rinde un habitante, sin contar el árbol permanente.
+function Economy.entryDnaPerSecond(entry: ProfileSchema.TerrariumEntry): number
+	local form = findForm(entry.formId)
+	if not form then
+		return 0
+	end
+	return form.terrariumDnaPerSecond * (1 + entry.size * Balance.terrarium.sizeBonusPerPoint)
+end
+
 function Economy.terrariumDnaPerSecond(data: ProfileSchema.ProfileData): number
 	local total = 0
 	for index, entry in data.terrarium do
 		if index > Balance.terrarium.slots then
 			break
 		end
-		local form = findForm(entry.formId)
-		if form then
-			local sizeMultiplier = 1 + entry.size * Balance.terrarium.sizeBonusPerPoint
-			total += form.terrariumDnaPerSecond * sizeMultiplier
-		end
+		total += Economy.entryDnaPerSecond(entry)
 	end
 	return total * Economy.statMultiplier(data.evolution, "terrariumDna")
 end
