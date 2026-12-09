@@ -9,6 +9,7 @@ local Enemies = require(Shared.config.Enemies)
 local Run = require(Shared.config.Run)
 local ArenaState = require(Shared.logic.ArenaState)
 local Snapshot = require(Shared.logic.Snapshot)
+local Signal = require(Shared.util.Signal)
 local Payloads = require(Shared.net.Payloads)
 local Remotes = require(Shared.net.Remotes)
 local ClientNet = require(script.Parent.Parent.net.ClientNet)
@@ -47,6 +48,8 @@ local BOSS = Enemies.byId.wolfSpider.netId
 local EntityController = {}
 
 EntityController.name = "EntityController"
+-- Un bocado o enemigo desapareció: "eaten" o "defeated".
+EntityController.removed = Signal.new() :: Signal.Signal<string>
 
 local views: { [number]: View } = {}
 local pools: { [number]: { Rig.Rig } } = {}
@@ -134,6 +137,7 @@ local function applyChanges(changes: Payloads.EntityChanges)
 				Effects.munch(position)
 			end
 			release(removed.id)
+			EntityController.removed.fire(removed.reason)
 		end
 	end
 	for _, entity in changes.spawned do

@@ -104,6 +104,8 @@ end
 function HudController.start()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	-- La lista de jugadores taparía el botón de salida.
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	local hud = createHud()
 	showState(hud, RunController.get().status)
 	RunController.stateChanged.connect(function(state)

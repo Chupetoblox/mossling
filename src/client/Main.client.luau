@@ -24,6 +24,7 @@ local modules: { Bootstrap.Module } = {
 	require(client.controllers.ResultController) :: Bootstrap.Module,
 	require(client.controllers.HudController) :: Bootstrap.Module,
 	require(client.controllers.MetaController) :: Bootstrap.Module,
+	require(client.controllers.AudioController) :: Bootstrap.Module,
 }
 
 if Bootstrap.run(modules, warn) then

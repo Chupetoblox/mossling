@@ -14,14 +14,14 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 3 | Metamorphosis | Metamorphosis cinematic (cocoon, pause, reveal, VFX, sound) through a ladder of distinct bugs | done |
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | done |
 | 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | done |
-| 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | meadow and lighting first pass done |
+| 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | built; the mix still needs to be listened to |
 | 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | pending |
 
 ## Decisions
 
 - Test runner: Lune instead of TestEZ, so pure-logic specs run headless in CI.
 - Pure logic lives in `src/shared` without Roblox API dependencies so Lune can require it.
-- Feature branches start from `develop`; phase 5 is on `feature/meta-and-terrarium`.
+- Feature branches start from `develop`; phase 5 is on `feature/meta-and-terrarium` and phase 6 on `feature/audio-and-feel`, stacked on it.
 - Strict mode is enforced with `luau-lsp analyze` (local and CI), not only declared.
 - `src/shared` modules use relative string requires, which resolve both in Roblox and in Lune.
 - Studio has its own data store (`PlayerDataStudio`) so playtests never touch live data.
@@ -34,7 +34,8 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Dash is client movement; the server grants it a matching distance allowance that recharges with the dash cooldown.
 - The chrysalis is the transition itself, not a playable form. The server freezes the arena for the cinematic and applies the new bonuses, with full health, when it ends.
 - Forms are a ladder of distinct bugs rather than one species growing up, to make reaching a big one a goal: larva → ladybug (Size 60) → rhino beetle (220) → mantis (500). Each is bigger and stronger than the last (`config/Forms.luau`). The Wolf Spider was toughened to match (1700 health, 20 contact damage).
-- Audio comes from the Pro Sound Effects library available in Roblox (`config/Audio.luau`).
+- Audio comes from the APM Music and Pro Sound Effects libraries available in Roblox; see `ART.md`.
+- The default player list is hidden: it would cover the Leave button.
 - A card on the left shows the next form as a black silhouette with the Size to reach; it takes its colours when unlocked.
 - Damage, shield and run outcome are decided by the server. One short breather between hits keeps a crowd from erasing the player.
 - Victory or defeat freezes the arena and shows a summary with the DNA earned. Leaving a run early pays nothing.
@@ -103,7 +104,13 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
 - Phase 5 in the published place: DNA, an upgrade and three residents survived rejoining, and three minutes
   away paid the expected offline DNA with its welcome card.
 
+- Phase 6: 67 specs. Studio playtest: every cue loads and fires (music per place, eating, defeats, level up,
+  damage, boss, defeat, upgrade) and music lowers on the summary. Nobody has listened to the mix yet.
+
 ## Open items
+
+- Listen to the music and effects and adjust choices and volumes.
+- `rbxassetid://203785492` warns "asset type does not match" on boot; nothing in the game tree refers to it.
 
 - Terraria of several players at once have not been seen (needs a multiplayer test).
 
