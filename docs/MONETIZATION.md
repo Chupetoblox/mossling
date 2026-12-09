@@ -8,7 +8,7 @@ created yet and is never offered, so the game is safe to publish at any point.
 | Second Chance | Developer product | 49         | Get back up once per run, keeping size and form |
 | 2x DNA        | Game pass         | 199        | Runs and the terrarium pay double              |
 | Big Terrarium | Game pass         | 149        | 4 extra terrarium homes                        |
-| Secret Form   | Game pass         | 299        | T-Rex look. Cosmetic only, same stats          |
+| Secret Form   | Game pass         | 199        | T-Rex look. Cosmetic only, same stats          |
 
 ## Rules
 
