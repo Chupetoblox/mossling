@@ -25,15 +25,15 @@ end
 local function row(parent: Instance, item: Store.Item, y: number)
 	local card = Widgets.panel(parent, UDim2.new(1, -32, 0, ROW_HEIGHT - 12), Theme.colors.cream)
 	card.Position = UDim2.fromOffset(16, y)
-	local icon = Widgets.label(card, item.icon, 52)
+	local owned = Catalog.owns(item)
+	local icon = Widgets.label(card, owned and item.revealedIcon or item.icon, 52)
 	icon.Size = UDim2.fromOffset(88, ROW_HEIGHT - 12)
-	text(card, item.name, 28, 12)
+	text(card, owned and item.revealedName or item.name, 28, 12)
 	local pitch = text(card, item.pitch, 17, 46)
 	pitch.TextWrapped = true
 	pitch.Size = UDim2.new(1, -262, 0, 44)
 	pitch.TextYAlignment = Enum.TextYAlignment.Top
 
-	local owned = Catalog.owns(item)
 	local color = if owned then Theme.colors.cocoa else Theme.colors.leaf
 	local caption = if owned then "Owned ✓" else Catalog.priceText(item)
 	local button = Widgets.button(card, caption, UDim2.fromOffset(146, 60), color, function()

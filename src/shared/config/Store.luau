@@ -12,6 +12,9 @@ export type Item = {
 	icon: string,
 	name: string,
 	pitch: string,
+	-- Lo que recién se muestra a quien ya lo tiene.
+	revealedName: string?,
+	revealedIcon: string?,
 }
 
 local Store = {}
@@ -46,7 +49,20 @@ Store.bigTerrarium = {
 	pitch = "4 more homes: more bugs earning DNA",
 } :: Item
 
-Store.ordered = { Store.doubleDna, Store.bigTerrarium, Store.revive } :: { Item }
+-- Forma secreta: solo cambia el aspecto, nunca las estadísticas.
+Store.trex = {
+	key = "trex",
+	kind = "pass",
+	id = 0,
+	price = 299,
+	icon = "❓",
+	name = "Secret Form",
+	pitch = "An exclusive new look. Same powers, way more style",
+	revealedName = "T-Rex",
+	revealedIcon = "🦖",
+} :: Item
+
+Store.ordered = { Store.trex, Store.doubleDna, Store.bigTerrarium, Store.revive } :: { Item }
 
 -- Tiempos de la oferta de revivir.
 Store.offer = {

@@ -31,7 +31,14 @@ local disguised: string? = nil
 local staged: (() -> (CFrame, number))? = nil
 
 local function shownForm(player: Player, character: Model): string
-	if player == Players.LocalPlayer and disguised then
+	local own = player == Players.LocalPlayer
+	-- El aspecto comprado tapa a la forma, pero el capullo igual lo esconde.
+	local skin = character:GetAttribute(CharacterConfig.skinAttribute)
+	if own and disguised == "hidden" then
+		return disguised
+	elseif type(skin) == "string" then
+		return skin
+	elseif own and disguised then
 		return disguised
 	end
 	local form = character:GetAttribute(CharacterConfig.formAttribute)
@@ -62,6 +69,15 @@ local function acquire(player: Player, form: string): Bug
 	return current
 end
 
+-- Con aspecto comprado crece igual: manda la forma real.
+local function realForm(character: Instance?, bug: Bug): string
+	if character and character:GetAttribute(CharacterConfig.skinAttribute) then
+		local form = character:GetAttribute(CharacterConfig.formAttribute)
+		return if type(form) == "string" then form else "larva"
+	end
+	return bug.form
+end
+
 -- Squash & stretch: rebote al caminar y pulso al comer.
 local function pose(bug: Bug, root: BasePart, dt: number, parts: { BasePart }, cframes: { CFrame })
 	local velocity = root.AssemblyLinearVelocity
@@ -71,7 +87,7 @@ local function pose(bug: Bug, root: BasePart, dt: number, parts: { BasePart }, c
 
 	local size = root.Parent and root.Parent:GetAttribute(CharacterConfig.sizeAttribute)
 	local total = if type(size) == "number" then size else 0
-	local target = Progression.bodyScale(total, bug.form :: any)
+	local target = Progression.bodyScale(total, realForm(root.Parent, bug) :: any)
 	bug.scale += (target - bug.scale) * math.min(dt * 6, 1)
 	Rig.setScale(bug.rig, bug.scale * (1 + math.sin(bug.punch * math.pi) * 0.18))
 

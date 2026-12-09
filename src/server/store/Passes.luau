@@ -31,6 +31,8 @@ function Passes.refresh(player: Player): Perks.Perks
 	player:SetAttribute(CharacterConfig.passAttributes.bigTerrarium, big)
 	local perks = Perks.from(double, big)
 	cache[player] = perks
+	-- No da ventajas: solo se publica para mostrar el aspecto.
+	player:SetAttribute(CharacterConfig.passAttributes.trex, owns(player, Store.trex))
 	return perks
 end
 

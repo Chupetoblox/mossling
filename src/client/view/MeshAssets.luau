@@ -174,6 +174,33 @@ local MeshAssets: { [string]: MeshModel } = {
 			),
 		},
 	},
+	-- Forma de pago: solo aspecto.
+	trex = {
+		scale = 0.65,
+		height = 6,
+		parts = {
+			part(
+				136873609664161,
+				82731648485822,
+				Vector3.new(2.91, 5.43, 6.04),
+				Vector3.new(0.01, 0.27, 0.01)
+			),
+			part(
+				78971759170172,
+				82731648485822,
+				Vector3.new(1.15, 1.74, 1.36),
+				Vector3.new(0.99, -2.14, -0.35),
+				1
+			),
+			part(
+				86141001969949,
+				82731648485822,
+				Vector3.new(1.1, 1.73, 1.35),
+				Vector3.new(-1, -2.14, -0.35),
+				-1
+			),
+		},
+	},
 	aphid = single(121411281169234, 94710584303843, Vector3.new(1.8, 2.2, 1.52), 1.15),
 	soldierAnt = single(100400071277452, 91025731107192, Vector3.new(1.51, 2.4, 1.89), 1.35),
 	wasp = single(139195661177301, 135709628042904, Vector3.new(3.1, 2.8, 1.35), 1.2),

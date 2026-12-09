@@ -196,6 +196,27 @@ function Models.mantis(): { Rig.Piece }
 	return pieces
 end
 
+-- T-Rex de respaldo, por si la malla no llega.
+function Models.trex(): { Rig.Piece }
+	local green = Color3.fromRGB(62, 160, 76)
+	local spike = Color3.fromRGB(226, 110, 52)
+	local pieces = {
+		piece(Vector3.new(2.2, 2.6, 2.4), Vector3.new(0, 2, 0.4), green),
+		piece(Vector3.new(2.5, 2.2, 2.7), Vector3.new(0, 4.1, -0.7), green),
+		limb(Vector3.new(0, 1.7, 1.2), Vector3.new(0, 1, 3.4), 0.9, green),
+	}
+	for side = -1, 1, 2 do
+		local hip = Vector3.new(side * 0.8, 1.5, 0.4)
+		table.insert(pieces, limb(hip, Vector3.new(side * 0.9, 0.35, 0), 0.8, green))
+	end
+	for index = 0, 2 do
+		local back = Vector3.new(0, 4.9 - index * 1.2, 0.5 + index * 0.7)
+		table.insert(pieces, piece(Vector3.new(0.3, 0.9, 0.7), back, spike))
+	end
+	addEyes(pieces, Vector3.new(0, 4.5, -1.9), 0.8)
+	return pieces
+end
+
 -- Los enemigos usan pocas piezas: puede haber más de cien a la vez.
 local function addSimpleEyes(pieces: { Rig.Piece }, center: Vector3, size: number)
 	for side = -1, 1, 2 do

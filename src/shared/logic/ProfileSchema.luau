@@ -20,6 +20,8 @@ export type ProfileData = {
 	reviveTokens: number,
 	-- PurchaseId de las compras ya entregadas.
 	receipts: { string },
+	-- Tiene un aspecto comprado pero prefiere no usarlo.
+	skinHidden: boolean,
 }
 
 -- Un paso lleva los datos de la versión N a la N+1. Nunca editar uno ya publicado.
@@ -40,6 +42,7 @@ ProfileSchema.steps = {
 	function(data)
 		data.reviveTokens = data.reviveTokens or 0
 		data.receipts = data.receipts or {}
+		data.skinHidden = data.skinHidden or false
 	end,
 } :: { MigrationStep }
 
@@ -52,6 +55,7 @@ function ProfileSchema.default(): ProfileData
 		lastSeenAt = 0,
 		reviveTokens = 0,
 		receipts = {},
+		skinHidden = false,
 	}
 end
 
@@ -162,6 +166,7 @@ function ProfileSchema.load(raw: unknown): (ProfileData?, string?)
 	data.dna = nonNegative(data.dna)
 	data.reviveTokens = math.floor(nonNegative(data.reviveTokens))
 	data.receipts = sanitizeReceipts(data.receipts)
+	data.skinHidden = data.skinHidden == true
 	data.evolution = sanitizeEvolution(data.evolution)
 	data.terrarium = sanitizeTerrarium(data.terrarium)
 	data.lastSeenAt = nonNegative(data.lastSeenAt)

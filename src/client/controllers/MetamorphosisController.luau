@@ -4,12 +4,14 @@
 
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CharacterConfig = require(Shared.config.Character)
 local Audio = require(Shared.config.Audio)
 local Progression = require(Shared.logic.Progression)
 local Payloads = require(Shared.net.Payloads)
@@ -175,6 +177,11 @@ local function play(payload: Payloads.Metamorphosis)
 	CinematicCamera.play(BugController.anchor, payload.seconds, REVEAL)
 
 	local formName = Progression.formById(payload.formId :: any).displayName
+	local character = Players.LocalPlayer.Character
+	-- Con aspecto comprado no cambia la figura: lo que se gana es el poder.
+	if character and character:GetAttribute(CharacterConfig.skinAttribute) then
+		formName = `{formName} power`
+	end
 	current.connection = RunService.Heartbeat:Connect(function(dt)
 		advance(current, formName, payload.seconds, dt)
 	end)

@@ -49,7 +49,7 @@ local function caption(parent: Instance, text: string, y: number, height: number
 	label.Parent = parent
 end
 
-local function sign(parent: Instance, spot: Vector3, name: string, detail: string)
+function FormShowcase.sign(parent: Instance, spot: Vector3, name: string, detail: string)
 	local post = Props.ellipsoid(parent, Vector3.one, CFrame.new(spot), Theme.colors.cream)
 	post.Transparency = 1
 	local billboard = Instance.new("BillboardGui")
@@ -63,7 +63,7 @@ local function sign(parent: Instance, spot: Vector3, name: string, detail: strin
 end
 
 -- Sin textura y en un solo color queda la silueta.
-local function shade(rig: Rig.Rig)
+function FormShowcase.shade(rig: Rig.Rig)
 	for _, part in rig.parts do
 		if part:IsA("MeshPart") then
 			part.TextureID = ""
@@ -77,11 +77,11 @@ local function statue(model: Model, form: Forms.Form, spot: Vector3, unlocked: b
 	local rig = Rig.build(form.id, Models.pieces(form.id))
 	Rig.setScale(rig, STATUE_SCALE * form.bodyScale)
 	if not unlocked then
-		shade(rig)
+		FormShowcase.shade(rig)
 	end
 	rig.model.Parent = model
 	local detail = if unlocked then "Unlocked" else `Reach size {form.requiredSize}`
-	sign(model, spot, if unlocked then form.displayName else "???", detail)
+	FormShowcase.sign(model, spot, if unlocked then form.displayName else "???", detail)
 	return { rig = rig, base = spot + Vector3.new(0, PEDESTAL_TOP, 0), phase = spot.X + spot.Z }
 end
 

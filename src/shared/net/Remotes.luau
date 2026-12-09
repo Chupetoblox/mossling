@@ -38,6 +38,8 @@ Remotes.dash = toServer("Dash", 4, 2)
 Remotes.useRevive = toServer("UseRevive", 3, 1)
 Remotes.reviveBuying = toServer("ReviveBuying", 4, 1)
 Remotes.declineRevive = toServer("DeclineRevive", 3, 1)
+-- Ponerse o sacarse el aspecto comprado.
+Remotes.toggleSkin = toServer("ToggleSkin", 3, 1)
 
 -- Server -> cliente.
 Remotes.profileUpdated = toClient("ProfileUpdated")
@@ -69,6 +71,7 @@ Remotes.all = {
 	Remotes.useRevive,
 	Remotes.reviveBuying,
 	Remotes.declineRevive,
+	Remotes.toggleSkin,
 	Remotes.reviveOffer,
 	Remotes.revived,
 	Remotes.profileUpdated,
