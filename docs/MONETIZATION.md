@@ -25,8 +25,8 @@ created yet and is never offered, so the game is safe to publish at any point.
 - Black silhouette of the secret form in the hub, revealed once owned. Owners can wear it
   or take it off at the pedestal.
 
-## Creating the items
+## Item ids
 
-Create the product and the passes in Creator Hub under the experience, then copy each id
-into `Store.luau`. Name the fourth pass "Secret Form" so the purchase window keeps the
-surprise, and describe it as a cosmetic look.
+The four items exist in the experience and their ids are in `Store.luau`. Prices are set
+in Creator Hub; the game shows the price Roblox reports. The fourth pass is named
+"Secret Form" so the purchase window keeps the surprise.
