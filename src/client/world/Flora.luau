@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Scenery = require(Shared.config.Scenery)
+local MeshLibrary = require(script.Parent.Parent.view.MeshLibrary)
 local Props = require(script.Parent.Props)
 
 local palette = Scenery.palette
@@ -13,6 +14,19 @@ local Flora = {}
 
 local function pick(random: Random, colors: { Color3 }): Color3
 	return colors[random:NextInteger(1, #colors)]
+end
+
+-- Malla decorativa con giro al azar; si no cargó, quien llama arma la de piezas.
+local function meshProp(
+	parent: Instance,
+	id: string,
+	base: Vector3,
+	wide: number,
+	tall: number,
+	random: Random
+): MeshPart?
+	local turn = CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
+	return MeshLibrary.prop(parent, id, CFrame.new(base) * turn, wide, tall)
 end
 
 local function daisyHead(parent: Instance, head: CFrame, scale: number, color: Color3)
@@ -30,6 +44,10 @@ end
 
 function Flora.daisy(parent: Instance, base: Vector3, scale: number, random: Random)
 	local height = random:NextNumber(22, 36) * scale
+	local kind = if random:NextNumber() < 0.3 then "cosmos" else "flower"
+	if meshProp(parent, kind, base, 10 * scale, height / 2.6, random) then
+		return
+	end
 	local lean = Vector3.new(random:NextNumber(-5, 5), 0, random:NextNumber(-5, 5)) * scale
 	local middle = base + Vector3.new(0, height * 0.55, 0) + lean * 0.35
 	local top = base + Vector3.new(0, height, 0) + lean
@@ -72,6 +90,12 @@ local function bentBlade(
 end
 
 function Flora.grassTuft(parent: Instance, base: Vector3, scale: number, random: Random)
+	local height = random:NextNumber(7, 14) * scale
+	local tuft = meshProp(parent, "grass", base, 2.4 * scale, height / 1.67, random)
+	if tuft then
+		tuft.CastShadow = false
+		return
+	end
 	local color = pick(random, palette.blades)
 	for index = 1, 3 do
 		local turn = CFrame.Angles(0, math.rad(index * 120 + random:NextNumber(-30, 30)), 0)
@@ -81,6 +105,11 @@ function Flora.grassTuft(parent: Instance, base: Vector3, scale: number, random:
 end
 
 function Flora.clover(parent: Instance, base: Vector3, scale: number, random: Random)
+	local leaves = meshProp(parent, "clover", base, 4 * scale, 3 * scale, random)
+	if leaves then
+		leaves.CastShadow = false
+		return
+	end
 	local color = pick(random, palette.clover)
 	local start = random:NextNumber(0, 120)
 	for index = 1, 3 do
@@ -94,6 +123,11 @@ function Flora.clover(parent: Instance, base: Vector3, scale: number, random: Ra
 end
 
 function Flora.blossom(parent: Instance, base: Vector3, scale: number, random: Random)
+	local kind = if random:NextNumber() < 0.6 then "cosmos" else "flower"
+	local height = random:NextNumber(1.8, 4) * scale
+	if meshProp(parent, kind, base, 1.3 * scale, height / 2.6, random) then
+		return
+	end
 	local top = base + Vector3.new(0, random:NextNumber(1.8, 4) * scale, 0)
 	Props.rod(parent, base, top, 0.3 * scale, palette.stem)
 	local color = pick(random, palette.blossoms)
@@ -109,6 +143,10 @@ function Flora.blossom(parent: Instance, base: Vector3, scale: number, random: R
 end
 
 function Flora.mushroom(parent: Instance, base: Vector3, scale: number, random: Random)
+	local tall = random:NextNumber(2.2, 3.2) * scale
+	if meshProp(parent, "mushroom", base, 3.1 * scale, tall, random) then
+		return
+	end
 	local height = random:NextNumber(4, 7) * scale
 	local top = base + Vector3.new(0, height, 0)
 	Props.rod(parent, base, top, 2.2 * scale, palette.mushroomStem)
@@ -123,6 +161,11 @@ function Flora.mushroom(parent: Instance, base: Vector3, scale: number, random: 
 end
 
 function Flora.pebble(parent: Instance, base: Vector3, scale: number, random: Random)
+	local wide = random:NextNumber(0.55, 1) * scale
+	local sunk = base - Vector3.new(0, 0.3 * wide, 0)
+	if meshProp(parent, "pebble", sunk, wide, wide * random:NextNumber(0.8, 1.2), random) then
+		return
+	end
 	local size = Vector3.new(random:NextNumber(1.6, 3), random:NextNumber(0.9, 1.6), 2.2) * scale
 	local turn = CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
 	local cframe = CFrame.new(base + Vector3.new(0, size.Y * 0.25, 0)) * turn

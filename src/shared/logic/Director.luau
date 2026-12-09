@@ -75,7 +75,9 @@ local function spawn(
 	else
 		x, z = Director.randomPoint(radius, random)
 	end
-	ArenaState.add(state, events, species.netId, x, z)
+	local entity = ArenaState.add(state, events, species.netId, x, z)
+	-- El polen es demasiado común para tener variante.
+	entity.shiny = species.id ~= "pollen" and random() < Run.shiny.chance
 end
 
 -- Repone de a uno mientras haya presupuesto y cupo.

@@ -27,6 +27,8 @@ BugController.name = "BugController"
 local bugs: { [Player]: Bug } = {}
 -- Durante la cinemática el bicho propio puede mostrarse como otra forma u ocultarse.
 local disguised: string? = nil
+-- Durante la entrada el bicho propio se mueve según la coreografía.
+local staged: (() -> (CFrame, number))? = nil
 
 local function shownForm(player: Player, character: Model): string
 	if player == Players.LocalPlayer and disguised then
@@ -37,7 +39,7 @@ local function shownForm(player: Player, character: Model): string
 end
 
 local function create(player: Player, form: string): Bug
-	local pieces = Models.forForm(form)
+	local pieces = Models.pieces(form)
 	local rig = Rig.build(`Bug_{player.UserId}`, pieces)
 	return { rig = rig, form = form, scale = 1, phase = 0, punch = 0 }
 end
@@ -76,7 +78,20 @@ local function pose(bug: Bug, root: BasePart, dt: number, parts: { BasePart }, c
 	local bounce = math.abs(math.sin(bug.phase)) * math.min(speed / 18, 1) * 0.4 * bug.scale
 	local ground = CharacterConfig.hitboxSize.Y / 2 + CharacterConfig.hipHeight
 	local waddle = CFrame.Angles(0, 0, math.sin(bug.phase) * 0.07)
-	Rig.place(bug.rig, root.CFrame * CFrame.new(0, bounce - ground, 0) * waddle, parts, cframes)
+	local body = root.CFrame * CFrame.new(0, bounce - ground, 0) * waddle
+	local swing = math.sin(bug.phase) * math.min(speed / 12, 1)
+	Rig.place(bug.rig, body, parts, cframes, swing)
+end
+
+local function perform(
+	bug: Bug,
+	choreography: () -> (CFrame, number),
+	parts: { BasePart },
+	cframes: { CFrame }
+)
+	local place, factor = choreography()
+	Rig.setScale(bug.rig, bug.scale * factor)
+	Rig.place(bug.rig, place, parts, cframes)
 end
 
 local function render(dt: number)
@@ -87,10 +102,19 @@ local function render(dt: number)
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			local form = shownForm(player, character :: Model)
-			pose(acquire(player, form), root, dt, parts, cframes)
+			local bug = acquire(player, form)
+			if staged and player == Players.LocalPlayer then
+				perform(bug, staged, parts, cframes)
+			else
+				pose(bug, root, dt, parts, cframes)
+			end
 		end
 	end
 	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+function BugController.stage(choreography: (() -> (CFrame, number))?)
+	staged = choreography
 end
 
 function BugController.disguise(form: string?)

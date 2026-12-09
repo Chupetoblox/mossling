@@ -33,19 +33,30 @@ local function raiseHills(fillTop: Vector3, innerRadius: number, random: Random)
 	return hills
 end
 
-local function paintSoilPatches(fillTop: Vector3, playRadius: number, random: Random)
-	for _ = 1, 14 do
+-- Manchas redondas de un material, repartidas al azar dentro de la zona de juego.
+local function paintPatches(
+	fillTop: Vector3,
+	inner: number,
+	reach: number,
+	material: Enum.Material,
+	count: number,
+	random: Random
+)
+	for _ = 1, count do
 		local angle = random:NextNumber(0, math.pi * 2)
-		local distance = random:NextNumber(0, playRadius * 0.85)
+		local distance = random:NextNumber(inner, reach)
 		local position = Vector3.new(math.cos(angle) * distance, -2, math.sin(angle) * distance)
-		local radius = random:NextNumber(5, 13)
-		workspace.Terrain:FillCylinder(
-			CFrame.new(fillTop + position),
-			4,
-			radius,
-			Enum.Material.Ground
-		)
+		local radius = random:NextNumber(5, 12)
+		workspace.Terrain:FillCylinder(CFrame.new(fillTop + position), 4, radius, material)
 	end
+end
+
+-- El pasto alto taparía lo comestible: se juega sobre hojas bajas, con matas sueltas.
+local function paintPlayArea(fillTop: Vector3, playRadius: number, clearing: number, random: Random)
+	local floor = CFrame.new(fillTop - Vector3.new(0, 2, 0))
+	workspace.Terrain:FillCylinder(floor, 4, playRadius * 0.95, Enum.Material.LeafyGrass)
+	paintPatches(fillTop, clearing, playRadius * 0.9, Enum.Material.Grass, 16, random)
+	paintPatches(fillTop, clearing, playRadius * 0.85, Enum.Material.Ground, 12, random)
 end
 
 --[[
@@ -67,14 +78,20 @@ local function heightSampler(surfaceY: number, hills: { Hill }): HeightAt
 end
 
 -- La superficie jugable queda plana a la altura de `origin` (múltiplo de 4, más 2).
-function Ground.build(origin: Vector3, playRadius: number, random: Random): HeightAt
+function Ground.build(
+	origin: Vector3,
+	playRadius: number,
+	clearing: number,
+	random: Random
+): HeightAt
 	local terrain = workspace.Terrain
 	terrain:SetMaterialColor(Enum.Material.Grass, Scenery.palette.grass)
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Scenery.palette.grass)
 	terrain:SetMaterialColor(Enum.Material.Ground, Scenery.palette.soil)
 	local fillTop = origin - Vector3.new(0, VOXEL_OFFSET, 0)
 	local center = CFrame.new(fillTop - Vector3.new(0, THICKNESS / 2, 0))
 	terrain:FillCylinder(center, THICKNESS, Scenery.groundRadius, Enum.Material.Grass)
-	paintSoilPatches(fillTop, playRadius, random)
+	paintPlayArea(fillTop, playRadius, clearing, random)
 	return heightSampler(origin.Y, raiseHills(fillTop, playRadius, random))
 end
 

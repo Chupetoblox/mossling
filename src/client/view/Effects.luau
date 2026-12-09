@@ -2,6 +2,9 @@
 -- "Poof" de polen y chispas. Reutiliza un emisor por ráfaga.
 
 local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+
+local Props = require(script.Parent.Parent.world.Props)
 
 local Effects = {}
 
@@ -39,6 +42,19 @@ end
 function Effects.celebrate(position: Vector3)
 	burst(position, Color3.fromRGB(255, 236, 150), 60, 34)
 	burst(position, Color3.fromRGB(255, 130, 130), 30, 22)
+end
+
+-- Onda de choque plana que se abre desde el suelo y se desvanece.
+function Effects.shockwave(position: Vector3, radius: number)
+	local color = Color3.fromRGB(255, 244, 190)
+	local ring = Props.ellipsoid(workspace, Vector3.new(2, 0.4, 2), CFrame.new(position), color)
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = 0.55
+	ring.CastShadow = false
+	local info = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local goal = { Size = Vector3.new(radius * 2, 0.4, radius * 2), Transparency = 1 }
+	TweenService:Create(ring, info, goal):Play()
+	Debris:AddItem(ring, 0.6)
 end
 
 function Effects.munch(position: Vector3)

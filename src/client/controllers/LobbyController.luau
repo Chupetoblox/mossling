@@ -1,0 +1,106 @@
+--!strict
+-- Arma y anima lo propio del hub: portal, camino, museo de formas y bichitos.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Hub = require(Shared.config.Hub)
+local Run = require(Shared.config.Run)
+local ProfileSchema = require(Shared.logic.ProfileSchema)
+local Progression = require(Shared.logic.Progression)
+local FormShowcase = require(script.Parent.Parent.view.FormShowcase)
+local HubCritters = require(script.Parent.Parent.view.HubCritters)
+local HubPath = require(script.Parent.Parent.world.HubPath)
+local Portal = require(script.Parent.Parent.world.Portal)
+local ProfileController = require(script.Parent.ProfileController)
+local WorldController = require(script.Parent.WorldController)
+
+type Lobby = {
+	folder: Folder,
+	portal: Portal.Portal,
+	critters: HubCritters.HubCritters,
+	showcase: FormShowcase.FormShowcase,
+	unlockedTier: number,
+}
+
+local ORIGIN = Vector3.new(0, Run.surfaceHeight, 0)
+
+local LobbyController = {}
+
+LobbyController.name = "LobbyController"
+
+local lobby: Lobby? = nil
+
+-- La mejor forma que dejó en el terrario; las anteriores ya las pasó.
+local function unlockedTier(data: ProfileSchema.ProfileData?): number
+	local best = 1
+	if data then
+		for _, resident in data.terrarium do
+			best = math.max(best, Progression.tier(resident.formId :: any))
+		end
+	end
+	return best
+end
+
+local function build(): Lobby
+	local folder = Instance.new("Folder")
+	folder.Name = "Lobby"
+	local portal = Portal.build(folder, ORIGIN + Hub.portalPosition)
+	HubPath.build(folder, ORIGIN, -Hub.portalPosition.Z - 3)
+	local tier = unlockedTier(ProfileController.get())
+	local current = {
+		folder = folder,
+		portal = portal,
+		critters = HubCritters.build(folder, ORIGIN),
+		showcase = FormShowcase.build(folder, ORIGIN, tier),
+		unlockedTier = tier,
+	}
+	folder.Parent = workspace
+	return current
+end
+
+local function onScene(isHub: boolean)
+	if lobby then
+		lobby.folder:Destroy()
+		lobby = nil
+	end
+	if isHub then
+		lobby = build()
+	end
+end
+
+local function onProfile(data: ProfileSchema.ProfileData)
+	local current = lobby
+	local tier = unlockedTier(data)
+	if current and tier ~= current.unlockedTier then
+		current.showcase.model:Destroy()
+		current.showcase = FormShowcase.build(current.folder, ORIGIN, tier)
+		current.unlockedTier = tier
+	end
+end
+
+local function animate()
+	local current = lobby
+	if not current then
+		return
+	end
+	local parts: { BasePart } = {}
+	local cframes: { CFrame } = {}
+	local time = os.clock()
+	current.portal.animate(time, parts, cframes)
+	HubCritters.animate(current.critters, time, parts, cframes)
+	FormShowcase.animate(current.showcase, time, parts, cframes)
+	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+function LobbyController.init()
+	WorldController.sceneShown.connect(onScene)
+	ProfileController.changed.connect(onProfile)
+end
+
+function LobbyController.start()
+	RunService.Heartbeat:Connect(animate)
+end
+
+return LobbyController

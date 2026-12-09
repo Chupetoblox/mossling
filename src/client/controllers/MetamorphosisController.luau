@@ -2,6 +2,7 @@
 -- Cinemática corta: la seda envuelve al bicho, el capullo late y se abre la forma nueva.
 -- El server ya decidió el cambio; acá solo se muestra.
 
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -77,14 +78,25 @@ local function dim(tint: ColorCorrectionEffect, amount: number, seconds: number)
 	TweenService:Create(tint, TweenInfo.new(seconds), goal):Play()
 end
 
+-- Destello blanco de un instante al abrirse el capullo.
+local function flash()
+	local glare = Instance.new("ColorCorrectionEffect")
+	glare.Brightness = 0.55
+	glare.Parent = Lighting
+	TweenService:Create(glare, TweenInfo.new(0.35), { Brightness = 0 }):Play()
+	Debris:AddItem(glare, 0.4)
+end
+
 local function revealForm(current: Scene, formName: string)
 	current.revealed = true
 	current.cocoon.burst()
 	BugController.disguise(nil)
 	BugController.pop()
-	local base = BugController.anchor()
+	local base, scale = BugController.anchor()
 	if base then
 		Effects.celebrate(base.Position + Vector3.new(0, 2, 0))
+		Effects.shockwave(base.Position + Vector3.new(0, 0.5, 0), 22 * scale)
+		flash()
 	end
 	dim(current.tint, 0, 0.4)
 	current.overlay.reveal(formName)

@@ -33,6 +33,7 @@ export type Entity = {
 	turnIn: number,
 	-- Algo quieto que se movió (imán) también viaja en los snapshots.
 	moved: boolean,
+	shiny: boolean,
 	mode: Mode,
 	timer: number,
 	-- Dónde va a caer el jefe.
@@ -193,6 +194,7 @@ function ArenaState.add(state: State, events: Events, kind: number, x: number, z
 		heading = 0,
 		turnIn = 0,
 		moved = false,
+		shiny = false,
 		mode = "move" :: Mode,
 		timer = 0,
 		targetX = x,

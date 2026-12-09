@@ -32,3 +32,19 @@ Volumes were levelled from each recording's measured peak.
 
 Music has one track for the hub and one for runs, crossfaded, and lowered during the cinematic and the
 run summary.
+
+## 3D meshes, lobby and run entry
+
+- Bugs, the boss and most props are AI-generated textured meshes. Their asset ids, sizes and
+  offsets live in `src/client/view/MeshAssets.luau`; `MeshLibrary` downloads them once at boot and
+  the ellipsoid models remain as a fallback if any of them fails to load.
+- The mesh assets are owned by the creator's user account while the game belongs to a group. They
+  load in a local place; loading them in the published group experience is still unverified.
+- Textured meshes ignore `Part.Color`, so edible things are marked only by the ground ring.
+- The play area uses `LeafyGrass` with a few `Grass` patches: terrain grass blades hide small food.
+- Golden variants (2.5% of non-pollen spawns) are decided by the server and are worth six times more.
+- Hub: flower portal, stepping-stone path, a showcase of every form (locked ones as silhouettes) and
+  wandering critters.
+- Entry: the bug leaps into the portal, a circular wipe covers the screen while the arena is built,
+  and the camera swoops down as the bug drops in. The server is only told the arena is ready once
+  the screen is covered.

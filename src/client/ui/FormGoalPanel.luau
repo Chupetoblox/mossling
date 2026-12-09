@@ -67,7 +67,7 @@ local function portray(card: Card, formId: string)
 			child:Destroy()
 		end
 	end
-	local rig = Rig.build(formId, Models.forForm(formId))
+	local rig = Rig.build(formId, Models.pieces(formId))
 	local parts: { BasePart }, cframes: { CFrame } = {}, {}
 	Rig.place(rig, CFrame.identity, parts, cframes)
 	for index, part in parts do

@@ -49,6 +49,9 @@ local function consume(state: State, events: Events, entity: Entity)
 	state.comboTime = state.stats.comboWindow
 	events.comboChanged = events.comboChanged or Feeding.multiplier(state) ~= before
 	local reward = ArenaState.speciesOf(entity).reward
+	if entity.shiny then
+		reward *= Run.shiny.rewardMultiplier
+	end
 	grow(state, events, reward * Feeding.multiplier(state) * state.stats.sizeGain)
 	Health.heal(state, Run.healPerBite)
 end

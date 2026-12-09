@@ -12,11 +12,14 @@ local Payloads = require(Shared.net.Payloads)
 local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
+local DashTrail = require(script.Parent.Parent.view.DashTrail)
 local Effects = require(script.Parent.Parent.view.Effects)
 local Sounds = require(script.Parent.Parent.view.Sounds)
+local EntryController = require(script.Parent.EntryController)
 local LevelUpController = require(script.Parent.LevelUpController)
 local MetamorphosisController = require(script.Parent.MetamorphosisController)
 local ResultController = require(script.Parent.ResultController)
+local BugController = require(script.Parent.BugController)
 local RunController = require(script.Parent.RunController)
 
 local AbilityController = {}
@@ -73,6 +76,8 @@ local function dash()
 	push(root, direction)
 	RunController.requestDash()
 	Effects.munch(root.Position)
+	local _, scale = BugController.anchor()
+	DashTrail.play(root, scale)
 	Sounds.play(Audio.dash)
 end
 
@@ -122,10 +127,10 @@ function AbilityController.init()
 		cooldown = build.dashCooldown
 	end)
 	-- El botón se esconde con las cartas, la cinemática y el resumen.
-	local cards, cinematic, result = false, false, false
+	local cards, cinematic, result, entering = false, false, false, false
 	local function refreshScreen()
 		if screen then
-			screen.Enabled = not cards and not cinematic and not result
+			screen.Enabled = not cards and not cinematic and not result and not entering
 		end
 	end
 	LevelUpController.openChanged.connect(function(open)
@@ -134,6 +139,10 @@ function AbilityController.init()
 	end)
 	MetamorphosisController.playingChanged.connect(function(playing)
 		cinematic = playing
+		refreshScreen()
+	end)
+	EntryController.playingChanged.connect(function(value)
+		entering = value
 		refreshScreen()
 	end)
 	ResultController.openChanged.connect(function(open)

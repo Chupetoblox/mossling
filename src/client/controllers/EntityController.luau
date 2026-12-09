@@ -20,6 +20,7 @@ local Effects = require(script.Parent.Parent.view.Effects)
 local Models = require(script.Parent.Parent.view.Models)
 local Props = require(script.Parent.Parent.world.Props)
 local Rig = require(script.Parent.Parent.view.Rig)
+local Sparkle = require(script.Parent.Parent.view.Sparkle)
 local RunController = require(script.Parent.RunController)
 
 type View = {
@@ -31,6 +32,8 @@ type View = {
 	heading: CFrame,
 	-- Aro en el piso que marca lo que se puede comer.
 	ring: Part?,
+	-- Brillo de las variantes doradas.
+	sparkle: Part?,
 	-- Algo quieto solo se vuelve a dibujar cuando cambió.
 	dirty: boolean,
 }
@@ -69,7 +72,7 @@ local frame = 0
 -- Sin sombras propias salvo el jefe: cientos de sombras en movimiento cuestan caro.
 local function buildRig(kind: number): Rig.Rig
 	local species = Species.byNetId[kind]
-	local pieces = (Models :: any)[species.id]() :: { Rig.Piece }
+	local pieces = Models.pieces(species.id)
 	if species.behaviour ~= "still" then
 		local scale = if kind == BOSS then BOSS_SCALE else CRITTER_SCALE
 		for _, piece in pieces do
@@ -125,6 +128,9 @@ local function release(id: number)
 		if view.ring then
 			view.ring:Destroy()
 		end
+		if view.sparkle then
+			view.sparkle:Destroy()
+		end
 		if view.kind == BOSS then
 			BossView.clear()
 			Rig.hideGroups(view.rig, 0)
@@ -159,6 +165,7 @@ local function spawn(entity: Payloads.SpawnedEntity)
 		progress = 1,
 		heading = CFrame.identity,
 		ring = nil,
+		sparkle = if entity.shiny then Sparkle.attach(folder) else nil,
 		dirty = true,
 	}
 	views[entity.id] = view
@@ -177,7 +184,9 @@ local function applyChanges(changes: Payloads.EntityChanges)
 		local view = views[removed.id]
 		if view then
 			local position = view.to + Vector3.new(0, 1.2, 0)
-			if removed.reason == "defeated" then
+			if view.sparkle then
+				Effects.celebrate(position)
+			elseif removed.reason == "defeated" then
 				Effects.poof(position)
 			else
 				Effects.munch(position)
@@ -224,6 +233,9 @@ local function pose(view: View, id: number, now: number, dt: number): CFrame
 	view.dirty = view.progress < 1
 	if view.ring then
 		view.ring.Position = position + Vector3.new(0, 0.2, 0)
+	end
+	if view.sparkle then
+		view.sparkle.Position = position + Vector3.new(0, 1.6, 0)
 	end
 	if view.kind == BOSS then
 		return BossView.pose(view.rig, position, view.heading, now)

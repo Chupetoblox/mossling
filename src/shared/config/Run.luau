@@ -37,6 +37,9 @@ Run.combo = {
 	speedPerStep = 0.08,
 }
 
+-- Variante dorada: rara y mucho más nutritiva.
+Run.shiny = { chance = 0.025, rewardMultiplier = 6 }
+
 Run.mutationChoices = 3
 
 -- Lo que dura la cinemática; la arena queda quieta mientras tanto.

@@ -19,7 +19,7 @@ Scenery.groundRadius = 300
 Scenery.hillCount = 26
 
 Scenery.palette = {
-	grass = Color3.fromRGB(134, 168, 80),
+	grass = Color3.fromRGB(92, 158, 72),
 	soil = Color3.fromRGB(150, 112, 82),
 	stem = Color3.fromRGB(112, 150, 74),
 	leaf = Color3.fromRGB(134, 172, 86),

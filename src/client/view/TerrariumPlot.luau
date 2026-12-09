@@ -74,7 +74,7 @@ end
 
 local function walker(parent: Model, center: Vector3, resident: Terrarium.Resident, index: number)
 	local layout = TerrariumLayout
-	local rig = Rig.build(`Resident{index}`, Models.forForm(resident.formId))
+	local rig = Rig.build(`Resident{index}`, Models.pieces(resident.formId))
 	local growth = Progression.visualScale(resident.size)
 	local scale = layout.residentBaseScale + layout.residentScalePerGrowth * growth
 	Rig.setScale(rig, scale * Progression.formById(resident.formId :: any).bodyScale)
@@ -98,7 +98,8 @@ function TerrariumPlot.animate(
 		local forward = Vector3.new(-math.sin(angle), 0, math.cos(angle))
 		local hop = Vector3.new(0, math.abs(math.sin(time * 4 + bug.phase)) * 0.25, 0)
 		local position = bug.home + offset + hop
-		Rig.place(bug.rig, CFrame.lookAt(position, position + forward), parts, cframes)
+		local swing = math.sin(time * 8 + bug.phase) * 0.6
+		Rig.place(bug.rig, CFrame.lookAt(position, position + forward), parts, cframes, swing)
 	end
 end
 

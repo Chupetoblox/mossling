@@ -97,6 +97,7 @@ export type SpawnedEntity = {
 	kind: number,
 	x: number,
 	z: number,
+	shiny: boolean,
 }
 
 export type RemovedEntity = {

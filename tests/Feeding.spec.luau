@@ -29,6 +29,15 @@ return {
 		harness.equal(#events.removed, 1)
 		harness.equal(ArenaState.countOf(state, "grass"), 1)
 	end,
+	["a golden bite is worth several times more"] = function()
+		local plain, golden = arena.empty(), arena.empty()
+		plain.formId, golden.formId = "ladybug", "ladybug"
+		arena.place(plain, "grass", 1, 0)
+		arena.place(golden, "grass", 1, 0).shiny = true
+		feed(plain, 0.01)
+		feed(golden, 0.01)
+		harness.equal(golden.size, plain.size * Run.shiny.rewardMultiplier)
+	end,
 	["each form adds new things to the menu"] = function()
 		local state = arena.empty()
 		state.formId = "ladybug"

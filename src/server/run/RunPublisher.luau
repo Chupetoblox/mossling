@@ -25,7 +25,13 @@ function RunPublisher.entities(player: Player, runId: number, events: ArenaState
 	end
 	local spawned: { Payloads.SpawnedEntity } = {}
 	for _, entity in events.spawned do
-		table.insert(spawned, { id = entity.id, kind = entity.kind, x = entity.x, z = entity.z })
+		table.insert(spawned, {
+			id = entity.id,
+			kind = entity.kind,
+			x = entity.x,
+			z = entity.z,
+			shiny = entity.shiny,
+		})
 	end
 	local payload: Payloads.EntityChanges =
 		{ runId = runId, spawned = spawned, removed = events.removed }

@@ -23,7 +23,14 @@
 		},
 		"Workspace": {
 			"$properties": {
-				"StreamingEnabled": false
+				"StreamingEnabled": false,
+				"GlobalWind": [7, 0, 4]
+			},
+			"Terrain": {
+				"$properties": {
+					"Decoration": true,
+					"GrassLength": 0.1
+				}
 			}
 		},
 		"Players": {

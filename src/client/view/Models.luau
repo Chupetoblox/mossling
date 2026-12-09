@@ -1,6 +1,7 @@
 --!strict
 -- Aspecto de los bichos. Redondos y con ojos grandes; miran hacia -Z, apoyados en y = 0.
 
+local MeshLibrary = require(script.Parent.MeshLibrary)
 local Rig = require(script.Parent.Rig)
 
 local Models = {}
@@ -193,11 +194,6 @@ function Models.mantis(): { Rig.Piece }
 	end
 	addEyes(pieces, Vector3.new(0, 4.5, -1.85), 0.98)
 	return pieces
-end
-
-function Models.forForm(formId: string): { Rig.Piece }
-	local build = (Models :: any)[formId] or Models.larva
-	return build()
 end
 
 -- Los enemigos usan pocas piezas: puede haber más de cien a la vez.
@@ -400,6 +396,34 @@ function Models.pollen(): { Rig.Piece }
 		table.insert(pieces, piece(Vector3.one * 0.55, bump, pollen:Lerp(WHITE, 0.35)))
 	end
 	return pieces
+end
+
+local function fromMesh(model: any): { Rig.Piece }
+	local pieces = {}
+	local turn = model.turn or CFrame.identity
+	local lift = Vector3.new(0, model.height / 2, 0)
+	for _, spec in model.parts do
+		local position = (turn * spec.center + lift) * model.scale
+		table.insert(pieces, {
+			size = spec.size * model.scale,
+			offset = turn + position,
+			color = WHITE,
+			mesh = spec.mesh,
+			stride = spec.stride,
+			group = spec.group,
+		})
+	end
+	return pieces
+end
+
+-- La malla si está disponible; si no, la versión armada con elipsoides.
+function Models.pieces(id: string): { Rig.Piece }
+	local mesh = MeshLibrary.find(id)
+	if mesh then
+		return fromMesh(mesh)
+	end
+	local build = (Models :: any)[id] or Models.larva
+	return build()
 end
 
 return Models

@@ -13,6 +13,7 @@ local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
 local VitalsPanel = require(script.Parent.Parent.ui.VitalsPanel)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
+local EntryController = require(script.Parent.EntryController)
 local LevelUpController = require(script.Parent.LevelUpController)
 local MetamorphosisController = require(script.Parent.MetamorphosisController)
 local ResultController = require(script.Parent.ResultController)
@@ -44,15 +45,24 @@ local function createBadge(screen: ScreenGui): (Frame, TextLabel, UIScale)
 	return badge, label, scale
 end
 
+-- Late despacio para llamar a jugar.
+local function pulse(button: GuiObject)
+	local scale = Instance.new("UIScale")
+	scale.Parent = button
+	local info = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	TweenService:Create(scale, info, { Scale = 1.08 }):Play()
+end
+
 local function createHud(): Hud
 	local screen = Screen.create("Hud", 1)
 
-	local size = UDim2.fromOffset(240, 70)
+	local size = UDim2.fromOffset(280, 84)
 	local startButton =
-		Widgets.button(screen, "Start Run", size, Theme.colors.leaf, RunController.requestStart)
-	-- Arriba: abajo taparía al bicho en celular, entre el joystick y el salto.
-	startButton.AnchorPoint = Vector2.new(0.5, 0)
-	startButton.Position = UDim2.new(0.5, 0, 0, 14)
+		Widgets.button(screen, "PLAY!", size, Theme.colors.leaf, RunController.requestStart)
+	pulse(startButton)
+	-- Abajo a la derecha, al alcance del pulgar y sin tapar el portal.
+	startButton.AnchorPoint = Vector2.new(1, 1)
+	startButton.Position = UDim2.new(1, -28, 1, -28)
 
 	local leaveSize = UDim2.fromOffset(130, 52)
 	local leaveButton =
@@ -116,9 +126,9 @@ function HudController.start()
 		showState(hud, state.status)
 	end)
 	-- El HUD se esconde con las cartas, la cinemática y el resultado.
-	local cards, cinematic, result = false, false, false
+	local cards, cinematic, result, entering = false, false, false, false
 	local function refreshVisibility()
-		hud.screen.Enabled = not cards and not cinematic and not result
+		hud.screen.Enabled = not cards and not cinematic and not result and not entering
 	end
 	LevelUpController.openChanged.connect(function(open)
 		cards = open
@@ -130,6 +140,10 @@ function HudController.start()
 		if not playing and RunController.get().status == "active" then
 			hud.formGoal.celebrate()
 		end
+	end)
+	EntryController.playingChanged.connect(function(value)
+		entering = value
+		refreshVisibility()
 	end)
 	ResultController.openChanged.connect(function(open)
 		result = open
