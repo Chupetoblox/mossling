@@ -7,13 +7,16 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Hub = require(Shared.config.Hub)
 local Run = require(Shared.config.Run)
+local Store = require(Shared.config.Store)
 local ProfileSchema = require(Shared.logic.ProfileSchema)
 local Progression = require(Shared.logic.Progression)
 local FormShowcase = require(script.Parent.Parent.view.FormShowcase)
 local HubCritters = require(script.Parent.Parent.view.HubCritters)
+local ShopStand = require(script.Parent.Parent.view.ShopStand)
 local HubPath = require(script.Parent.Parent.world.HubPath)
 local Portal = require(script.Parent.Parent.world.Portal)
 local ProfileController = require(script.Parent.ProfileController)
+local ShopController = require(script.Parent.ShopController)
 local WorldController = require(script.Parent.WorldController)
 
 type Lobby = {
@@ -25,6 +28,7 @@ type Lobby = {
 }
 
 local ORIGIN = Vector3.new(0, Run.surfaceHeight, 0)
+local SHOP_SPOT = Vector3.new(-18, 0, -5)
 
 local LobbyController = {}
 
@@ -48,6 +52,9 @@ local function build(): Lobby
 	folder.Name = "Lobby"
 	local portal = Portal.build(folder, ORIGIN + Hub.portalPosition)
 	HubPath.build(folder, ORIGIN, -Hub.portalPosition.Z - 3)
+	if Store.isAvailable(Store.doubleDna) or Store.isAvailable(Store.bigTerrarium) then
+		ShopStand.build(folder, ORIGIN + SHOP_SPOT, ShopController.open)
+	end
 	local tier = unlockedTier(ProfileController.get())
 	local current = {
 		folder = folder,

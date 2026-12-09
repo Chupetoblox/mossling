@@ -4,6 +4,7 @@
 local Balance = require("../config/Balance")
 local EvolutionTree = require("../config/EvolutionTree")
 local Forms = require("../config/Forms")
+local Perks = require("./Perks")
 local ProfileSchema = require("./ProfileSchema")
 
 export type RunResult = {
@@ -89,15 +90,17 @@ function Economy.entryDnaPerSecond(entry: ProfileSchema.TerrariumEntry): number
 	return form.terrariumDnaPerSecond * (1 + entry.size * Balance.terrarium.sizeBonusPerPoint)
 end
 
-function Economy.terrariumDnaPerSecond(data: ProfileSchema.ProfileData): number
+function Economy.terrariumDnaPerSecond(data: ProfileSchema.ProfileData, perks: Perks.Perks?): number
+	local active = perks or Perks.none
 	local total = 0
 	for index, entry in data.terrarium do
-		if index > Balance.terrarium.slots then
+		if index > active.terrariumSlots then
 			break
 		end
 		total += Economy.entryDnaPerSecond(entry)
 	end
-	return total * Economy.statMultiplier(data.evolution, "terrariumDna")
+	local upgrades = Economy.statMultiplier(data.evolution, "terrariumDna")
+	return total * upgrades * active.dnaMultiplier
 end
 
 -- Ganancia offline con tope; un reloj atrasado nunca resta.

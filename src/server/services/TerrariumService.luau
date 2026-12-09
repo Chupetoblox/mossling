@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CharacterConfig = require(Shared.config.Character)
 local SlotPool = require(Shared.logic.SlotPool)
 local Terrarium = require(Shared.logic.Terrarium)
+local Passes = require(script.Parent.Parent.store.Passes)
 local DataService = require(script.Parent.DataService)
 local ProfileSyncService = require(script.Parent.ProfileSyncService)
 
@@ -25,7 +26,9 @@ function TerrariumService.refresh(player: Player)
 	local data = DataService.get(player)
 	local plot = plotOf[player]
 	if data and plot then
-		player:SetAttribute(CharacterConfig.terrariumAttribute, Terrarium.encode(data.terrarium))
+		local slots = Passes.get(player).terrariumSlots
+		local residents = Terrarium.encode(data.terrarium, slots)
+		player:SetAttribute(CharacterConfig.terrariumAttribute, residents)
 		player:SetAttribute(CharacterConfig.plotAttribute, plot)
 	end
 end
@@ -49,7 +52,7 @@ local function payAll()
 	for player in plotOf do
 		local data = DataService.get(player)
 		if data and #data.terrarium > 0 then
-			Terrarium.accrue(data, PAY_SECONDS)
+			Terrarium.accrue(data, PAY_SECONDS, Passes.get(player))
 			ProfileSyncService.publish(player)
 		end
 	end

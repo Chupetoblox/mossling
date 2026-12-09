@@ -14,5 +14,7 @@ Character.formAttribute = "BugForm"
 -- Atributos del jugador que describen su terrario del hub.
 Character.terrariumAttribute = "Terrarium"
 Character.plotAttribute = "TerrariumPlot"
+-- Pases que tiene el jugador, para la tienda y el terrario.
+Character.passAttributes = { doubleDna = "PassDoubleDna", bigTerrarium = "PassBigTerrarium" }
 
 return Character

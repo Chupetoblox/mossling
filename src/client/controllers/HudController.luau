@@ -17,6 +17,7 @@ local EntryController = require(script.Parent.EntryController)
 local LevelUpController = require(script.Parent.LevelUpController)
 local MetamorphosisController = require(script.Parent.MetamorphosisController)
 local ResultController = require(script.Parent.ResultController)
+local ReviveController = require(script.Parent.ReviveController)
 local RunController = require(script.Parent.RunController)
 
 local HudController = {}
@@ -126,9 +127,13 @@ function HudController.start()
 		showState(hud, state.status)
 	end)
 	-- El HUD se esconde con las cartas, la cinemática y el resultado.
-	local cards, cinematic, result, entering = false, false, false, false
+	local cards, cinematic, result, entering, downed = false, false, false, false, false
 	local function refreshVisibility()
-		hud.screen.Enabled = not cards and not cinematic and not result and not entering
+		hud.screen.Enabled = not cards
+			and not cinematic
+			and not result
+			and not entering
+			and not downed
 	end
 	LevelUpController.openChanged.connect(function(open)
 		cards = open
@@ -143,6 +148,10 @@ function HudController.start()
 	end)
 	EntryController.playingChanged.connect(function(value)
 		entering = value
+		refreshVisibility()
+	end)
+	ReviveController.openChanged.connect(function(open)
+		downed = open
 		refreshVisibility()
 	end)
 	ResultController.openChanged.connect(function(open)

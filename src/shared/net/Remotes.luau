@@ -34,6 +34,10 @@ Remotes.arenaReady = toServer("ArenaReady", 2, 0.5)
 Remotes.leaveRun = toServer("LeaveRun", 2, 0.5)
 Remotes.chooseMutation = toServer("ChooseMutation", 4, 3)
 Remotes.dash = toServer("Dash", 4, 2)
+-- Revivir: usar uno guardado, avisar que se está comprando o rechazarlo.
+Remotes.useRevive = toServer("UseRevive", 3, 1)
+Remotes.reviveBuying = toServer("ReviveBuying", 4, 1)
+Remotes.declineRevive = toServer("DeclineRevive", 3, 1)
 
 -- Server -> cliente.
 Remotes.profileUpdated = toClient("ProfileUpdated")
@@ -45,6 +49,8 @@ Remotes.runBuild = toClient("RunBuild")
 Remotes.runVitals = toClient("RunVitals")
 Remotes.runResult = toClient("RunResult")
 Remotes.metamorphosis = toClient("Metamorphosis")
+Remotes.reviveOffer = toClient("ReviveOffer")
+Remotes.revived = toClient("Revived")
 -- Puramente visual: si se pierde no importa.
 Remotes.combatEffects =
 	{ name = "CombatEffects", className = "UnreliableRemoteEvent" } :: Definition
@@ -60,6 +66,11 @@ Remotes.all = {
 	Remotes.leaveRun,
 	Remotes.chooseMutation,
 	Remotes.dash,
+	Remotes.useRevive,
+	Remotes.reviveBuying,
+	Remotes.declineRevive,
+	Remotes.reviveOffer,
+	Remotes.revived,
 	Remotes.profileUpdated,
 	Remotes.runState,
 	Remotes.runProgress,

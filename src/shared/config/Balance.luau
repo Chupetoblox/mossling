@@ -17,6 +17,8 @@ Balance.runReward = {
 
 Balance.terrarium = {
 	slots = 4,
+	-- Lugares extra del pase Big Terrarium.
+	passSlots = 4,
 	-- Cada punto de Size suma este porcentaje al ADN/s de la forma.
 	sizeBonusPerPoint = 0.0002,
 	offlineCapSeconds = 8 * 60 * 60,

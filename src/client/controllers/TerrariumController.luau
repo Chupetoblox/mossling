@@ -6,9 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared.config.Balance)
 local CharacterConfig = require(Shared.config.Character)
 local Run = require(Shared.config.Run)
+local Perks = require(Shared.logic.Perks)
 local TerrariumLayout = require(Shared.config.TerrariumLayout)
 local Terrarium = require(Shared.logic.Terrarium)
 local TerrariumPlot = require(script.Parent.Parent.view.TerrariumPlot)
@@ -52,7 +52,9 @@ local function rebuild(player: Player)
 		else `{player.DisplayName}'s terrarium`
 	local restore = WorldController.clearAround(center, TerrariumLayout.plotRadius + 1)
 	local residents = Terrarium.decode(text)
-	local plot = TerrariumPlot.build(workspace, center, title, residents, Balance.terrarium.slots)
+	local big = player:GetAttribute(CharacterConfig.passAttributes.bigTerrarium) == true
+	local slots = Perks.from(false, big).terrariumSlots
+	local plot = TerrariumPlot.build(workspace, center, title, residents, slots)
 	shown[player] = { plot = plot, restoreScenery = restore }
 end
 
@@ -61,6 +63,10 @@ local function watch(player: Player)
 		rebuild(player)
 	end)
 	player:GetAttributeChangedSignal(CharacterConfig.plotAttribute):Connect(function()
+		rebuild(player)
+	end)
+	local bigTerrarium = CharacterConfig.passAttributes.bigTerrarium
+	player:GetAttributeChangedSignal(bigTerrarium):Connect(function()
 		rebuild(player)
 	end)
 	rebuild(player)

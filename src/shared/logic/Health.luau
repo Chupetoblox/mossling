@@ -19,7 +19,7 @@ end
 
 -- El escudo absorbe primero; después de un golpe hay un respiro.
 function Health.hurt(state: State, events: Events, amount: number)
-	if amount <= 0 or state.invulnerable > 0 or state.outcome then
+	if amount <= 0 or state.invulnerable > 0 or state.outcome or state.downed then
 		return
 	end
 	state.invulnerable = Run.hurtCooldownSeconds
@@ -28,7 +28,12 @@ function Health.hurt(state: State, events: Events, amount: number)
 	state.shield -= absorbed
 	state.health = math.max(state.health - (amount - absorbed), 0)
 	events.hurt += amount
-	if state.health <= 0 then
+	if state.health > 0 then
+		return
+	end
+	if state.canRevive then
+		state.canRevive, state.downed, events.downed = false, true, true
+	else
 		state.outcome, events.finished = "defeat", "defeat"
 	end
 end

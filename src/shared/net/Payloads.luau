@@ -78,6 +78,16 @@ export type RunResult = {
 	elapsed: number,
 	dna: number,
 	joinedTerrarium: boolean,
+	doubled: boolean,
+}
+
+export type ReviveOffer = {
+	runId: number,
+	seconds: number,
+	-- Revivir ya comprados y sin usar.
+	tokens: number,
+	size: number,
+	formId: string,
 }
 
 export type CombatEffects = {

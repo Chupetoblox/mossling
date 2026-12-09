@@ -4,6 +4,7 @@
 
 local Biomes = require("../config/Biomes")
 local Run = require("../config/Run")
+local Store = require("../config/Store")
 local Species = require("../config/Species")
 local ArenaState = require("./ArenaState")
 local Behaviours = require("./Behaviours")
@@ -38,9 +39,41 @@ function ArenaSim.new(
 	return state, events
 end
 
--- Con cartas, metamorfosis o la run terminada, la arena queda quieta.
+-- Con cartas, metamorfosis, el bicho caído o la run terminada, la arena queda quieta.
 function ArenaSim.isFrozen(state: State): boolean
-	return state.offer ~= nil or state.metamorphosis > 0 or state.outcome ~= nil
+	local waiting = state.offer ~= nil or state.metamorphosis > 0 or state.downed
+	return waiting or state.outcome ~= nil
+end
+
+-- Se levanta con la vida llena, a salvo un momento y sin enemigos encima.
+function ArenaSim.revive(state: State): (boolean, Events)
+	local events = ArenaState.newEvents()
+	if not state.downed then
+		return false, events
+	end
+	state.downed = false
+	state.health = state.maxHealth
+	state.invulnerable = Store.offer.invulnerableSeconds
+	local radius = Store.offer.clearRadius
+	for _, entity in state.entities do
+		local species = ArenaState.speciesOf(entity)
+		local dx, dz = entity.x - state.x, entity.z - state.z
+		local near = dx * dx + dz * dz <= radius * radius
+		if near and species.contactDamage > 0 and species.behaviour ~= "boss" then
+			ArenaState.remove(state, events, entity)
+		end
+	end
+	return true, events
+end
+
+-- No quiso (o no llegó a) revivir: la run termina.
+function ArenaSim.giveUp(state: State): boolean
+	if not state.downed then
+		return false
+	end
+	state.downed = false
+	state.outcome = "defeat"
+	return true
 end
 
 -- El cliente pide embestir; el server decide si ya puede y da un instante a salvo.
@@ -99,7 +132,7 @@ function ArenaSim.step(
 	Health.tick(state, dt)
 	BossFight.strike(state, events)
 	Health.contact(state, events)
-	if not state.outcome then
+	if not state.outcome and not state.downed then
 		Feeding.step(state, events, dt)
 		Metamorphosis.begin(state, events)
 	end

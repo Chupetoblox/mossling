@@ -119,8 +119,17 @@ function RunPublisher.result(
 		elapsed = state.elapsed,
 		dna = reward.dna,
 		joinedTerrarium = reward.joined,
+		doubled = reward.doubled,
 	}
 	ServerNet.send(Remotes.runResult, player, payload)
+end
+
+function RunPublisher.reviveOffer(player: Player, payload: Payloads.ReviveOffer)
+	ServerNet.send(Remotes.reviveOffer, player, payload)
+end
+
+function RunPublisher.revived(player: Player, runId: number)
+	ServerNet.send(Remotes.revived, player, runId)
 end
 
 -- Bichos y bocados en movimiento.

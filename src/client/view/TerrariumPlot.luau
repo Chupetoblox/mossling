@@ -79,9 +79,11 @@ local function walker(parent: Model, center: Vector3, resident: Terrarium.Reside
 	local scale = layout.residentBaseScale + layout.residentScalePerGrowth * growth
 	Rig.setScale(rig, scale * Progression.formById(resident.formId :: any).bodyScale)
 	rig.model.Parent = parent
-	-- Un cuarto del cantero para cada uno.
-	local angle = index * math.pi / 2 + math.pi / 4
-	local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * layout.plotRadius * 0.5
+	-- Los primeros cuatro en cada cuarto; los del pase, intercalados más afuera.
+	local extra = index > 4
+	local angle = index * math.pi / 2 + (if extra then 0 else math.pi / 4)
+	local reach = layout.plotRadius * (if extra then 0.68 else 0.45)
+	local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * reach
 	return { rig = rig, home = center + offset + Vector3.new(0, 0.6, 0), phase = index * 1.9 }
 end
 

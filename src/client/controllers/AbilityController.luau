@@ -19,6 +19,7 @@ local EntryController = require(script.Parent.EntryController)
 local LevelUpController = require(script.Parent.LevelUpController)
 local MetamorphosisController = require(script.Parent.MetamorphosisController)
 local ResultController = require(script.Parent.ResultController)
+local ReviveController = require(script.Parent.ReviveController)
 local BugController = require(script.Parent.BugController)
 local RunController = require(script.Parent.RunController)
 
@@ -127,10 +128,14 @@ function AbilityController.init()
 		cooldown = build.dashCooldown
 	end)
 	-- El botón se esconde con las cartas, la cinemática y el resumen.
-	local cards, cinematic, result, entering = false, false, false, false
+	local cards, cinematic, result, entering, downed = false, false, false, false, false
 	local function refreshScreen()
 		if screen then
-			screen.Enabled = not cards and not cinematic and not result and not entering
+			screen.Enabled = not cards
+				and not cinematic
+				and not result
+				and not entering
+				and not downed
 		end
 	end
 	LevelUpController.openChanged.connect(function(open)
@@ -143,6 +148,10 @@ function AbilityController.init()
 	end)
 	EntryController.playingChanged.connect(function(value)
 		entering = value
+		refreshScreen()
+	end)
+	ReviveController.openChanged.connect(function(open)
+		downed = open
 		refreshScreen()
 	end)
 	ResultController.openChanged.connect(function(open)

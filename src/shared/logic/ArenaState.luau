@@ -71,6 +71,8 @@ export type Events = {
 	-- Cambió el multiplicador del combo (y con él la velocidad).
 	comboChanged: boolean,
 	finished: Outcome?,
+	-- Se quedó sin vida y puede revivir.
+	downed: boolean,
 }
 
 export type State = {
@@ -114,6 +116,9 @@ export type State = {
 	-- Segundos siendo la última forma.
 	finalFormTime: number,
 	outcome: Outcome?,
+	-- Se puede ofrecer un revivir en esta run (una sola vez).
+	canRevive: boolean,
+	downed: boolean,
 }
 
 local MAX_ID = 65535
@@ -164,6 +169,8 @@ function ArenaState.new(evolution: { [string]: number }): State
 		bossSpawned = false,
 		finalFormTime = 0,
 		outcome = nil,
+		canRevive = false,
+		downed = false,
 	}
 end
 
@@ -179,6 +186,7 @@ function ArenaState.newEvents(): Events
 		bossSpawned = false,
 		bossChanged = false,
 		comboChanged = false,
+		downed = false,
 	}
 end
 

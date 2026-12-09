@@ -8,14 +8,17 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProfileSchema = require(Shared.logic.ProfileSchema)
+local Receipts = require(Shared.logic.Receipts)
 local Terrarium = require(Shared.logic.Terrarium)
 local Signal = require(Shared.util.Signal)
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+local Passes = require(script.Parent.Parent.store.Passes)
 
 -- Studio usa su propio store para no tocar datos reales.
 local STORE_NAME = if RunService:IsStudio() then "PlayerDataStudio" else "PlayerData"
 local LOAD_FAILED_MESSAGE = "Your data could not be loaded. Please rejoin."
 local SESSION_ENDED_MESSAGE = "Your data was opened on another server. Please rejoin."
+local SAVE_TIMEOUT_SECONDS = 20
 
 -- El tipo concreto del perfil sale del template con el que se crea el store.
 type PlayerProfile = ProfileStore.Profile<ProfileSchema.ProfileData>
@@ -73,7 +76,8 @@ local function loadPlayer(player: Player)
 		player:Kick(LOAD_FAILED_MESSAGE)
 		return
 	end
-	offlineDna[player] = Terrarium.collectOffline(data, os.time())
+	local perks = Passes.refresh(player)
+	offlineDna[player] = Terrarium.collectOffline(data, os.time(), perks)
 	profile.Data = data :: any
 
 	if player.Parent ~= Players then
@@ -87,6 +91,7 @@ end
 
 local function releasePlayer(player: Player)
 	offlineDna[player] = nil
+	Passes.forget(player)
 	local profile = profiles[player]
 	if profile then
 		profile:EndSession()
@@ -100,6 +105,23 @@ function DataService.get(player: Player): ProfileSchema.ProfileData?
 		return nil
 	end
 	return profile.Data
+end
+
+-- Guarda ya y espera a que el recibo figure en lo guardado, antes de dar por entregada la compra.
+function DataService.confirmReceipt(player: Player, purchaseId: string): boolean
+	local profile = profiles[player]
+	if not profile or not profile:IsActive() then
+		return false
+	end
+	profile:Save()
+	local deadline = os.clock() + SAVE_TIMEOUT_SECONDS
+	while profile:IsActive() and os.clock() < deadline do
+		if Receipts.has(profile.LastSavedData :: any, purchaseId) then
+			return true
+		end
+		task.wait(0.2)
+	end
+	return false
 end
 
 function DataService.offlineDna(player: Player): number

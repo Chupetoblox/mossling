@@ -5,6 +5,7 @@ local Balance = require("../config/Balance")
 local Mutations = require("../config/Mutations")
 local TerrariumLayout = require("../config/TerrariumLayout")
 local Economy = require("./Economy")
+local Perks = require("./Perks")
 local ProfileSchema = require("./ProfileSchema")
 
 export type RunSummary = {
@@ -18,6 +19,8 @@ export type Reward = {
 	dna: number,
 	-- El bicho de la run quedó viviendo en el terrario.
 	joined: boolean,
+	-- Se cobró con el pase 2x DNA.
+	doubled: boolean,
 }
 
 -- Lo mínimo que otro jugador necesita para dibujar un habitante.
@@ -41,57 +44,71 @@ function Terrarium.dominantMutation(owned: { [string]: number }): string?
 	return best
 end
 
-local function weakestSlot(entries: { ProfileSchema.TerrariumEntry }): number
-	local weakest = 1
-	for index, entry in entries do
-		if Economy.entryDnaPerSecond(entry) < Economy.entryDnaPerSecond(entries[weakest]) then
-			weakest = index
-		end
-	end
-	return weakest
+-- Los más productivos quedan primero: son los que ocupan los lugares disponibles.
+local function sortByYield(entries: { ProfileSchema.TerrariumEntry })
+	table.sort(entries, function(first, second)
+		return Economy.entryDnaPerSecond(first) > Economy.entryDnaPerSecond(second)
+	end)
 end
 
--- Con el terrario lleno solo entra si rinde más que el peor.
+-- Con el terrario lleno solo entra si rinde más que el peor de los que lo ocupan.
 function Terrarium.admit(
 	entries: { ProfileSchema.TerrariumEntry },
-	entry: ProfileSchema.TerrariumEntry
+	entry: ProfileSchema.TerrariumEntry,
+	slots: number?
 ): boolean
-	if #entries < Balance.terrarium.slots then
-		table.insert(entries, entry)
-		return true
+	local capacity = slots or Balance.terrarium.slots
+	sortByYield(entries)
+	if #entries >= capacity then
+		local weakest = entries[capacity]
+		if Economy.entryDnaPerSecond(entry) <= Economy.entryDnaPerSecond(weakest) then
+			return false
+		end
+		-- Si el pase venció puede haber más de los que entran: esos no se borran.
+		if #entries == capacity then
+			table.remove(entries)
+		end
 	end
-	local slot = weakestSlot(entries)
-	if Economy.entryDnaPerSecond(entry) <= Economy.entryDnaPerSecond(entries[slot]) then
-		return false
-	end
-	entries[slot] = entry
+	table.insert(entries, entry)
+	sortByYield(entries)
 	return true
 end
 
 -- Cobra la run y ofrece al bicho final un lugar en el terrario.
-function Terrarium.settleRun(data: ProfileSchema.ProfileData, run: RunSummary, now: number): Reward
-	local dna = Economy.runReward({
+function Terrarium.settleRun(
+	data: ProfileSchema.ProfileData,
+	run: RunSummary,
+	now: number,
+	perks: Perks.Perks?
+): Reward
+	local active = perks or Perks.none
+	local earned = Economy.runReward({
 		maxSize = run.size,
 		formId = run.formId,
 		victory = run.victory,
 	})
+	local dna = earned * active.dnaMultiplier
 	data.dna += dna
 	local joined = Terrarium.admit(data.terrarium, {
 		formId = run.formId,
 		size = run.size,
 		dominantMutation = Terrarium.dominantMutation(run.owned),
 		createdAt = now,
-	})
-	return { dna = dna, joined = joined }
+	}, active.terrariumSlots)
+	return { dna = dna, joined = joined, doubled = active.dnaMultiplier > 1 }
 end
 
-function Terrarium.accrue(data: ProfileSchema.ProfileData, seconds: number)
-	data.dna += Economy.terrariumDnaPerSecond(data) * seconds
+function Terrarium.accrue(data: ProfileSchema.ProfileData, seconds: number, perks: Perks.Perks?)
+	data.dna += Economy.terrariumDnaPerSecond(data, perks) * seconds
 end
 
 -- Se llama una vez al cargar: marca el momento para no cobrar dos veces.
-function Terrarium.collectOffline(data: ProfileSchema.ProfileData, now: number): number
-	local rate = Economy.terrariumDnaPerSecond(data)
+function Terrarium.collectOffline(
+	data: ProfileSchema.ProfileData,
+	now: number,
+	perks: Perks.Perks?
+): number
+	local rate = Economy.terrariumDnaPerSecond(data, perks)
 	local earned = Economy.offlineEarnings(rate, data.lastSeenAt, now)
 	data.dna += earned
 	data.lastSeenAt = now
@@ -99,10 +116,11 @@ function Terrarium.collectOffline(data: ProfileSchema.ProfileData, now: number):
 end
 
 -- Texto compacto para replicar como atributo del jugador.
-function Terrarium.encode(entries: { ProfileSchema.TerrariumEntry }): string
+function Terrarium.encode(entries: { ProfileSchema.TerrariumEntry }, slots: number?): string
+	local capacity = slots or Balance.terrarium.slots
 	local parts = {}
 	for index, entry in entries do
-		if index > Balance.terrarium.slots then
+		if index > capacity then
 			break
 		end
 		table.insert(parts, `{entry.formId}:{math.floor(entry.size)}`)

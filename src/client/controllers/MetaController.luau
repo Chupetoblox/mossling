@@ -10,6 +10,7 @@ local Economy = require(Shared.logic.Economy)
 local ProfileSchema = require(Shared.logic.ProfileSchema)
 local DnaPanel = require(script.Parent.Parent.ui.DnaPanel)
 local EvolutionPanel = require(script.Parent.Parent.ui.EvolutionPanel)
+local Catalog = require(script.Parent.Parent.store.Catalog)
 local Screen = require(script.Parent.Parent.ui.Screen)
 local WelcomeCard = require(script.Parent.Parent.ui.WelcomeCard)
 local ProfileController = require(script.Parent.ProfileController)
@@ -45,7 +46,7 @@ local function refresh()
 	if not data or not dnaPanel then
 		return
 	end
-	local perMinute = Economy.terrariumDnaPerSecond(data) * 60
+	local perMinute = Economy.terrariumDnaPerSecond(data, Catalog.perks()) * 60
 	dnaPanel.set(data.dna, perMinute, canEvolve(data))
 	if tree then
 		tree.update(data)

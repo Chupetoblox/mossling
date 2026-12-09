@@ -33,7 +33,9 @@ return {
 		entries[2] = resident("larva", 5)
 		harness.equal(Terrarium.admit(entries, resident("larva", 2)), false)
 		harness.truthy(Terrarium.admit(entries, resident("mantis", 600)))
-		harness.equal(entries[2].formId, "mantis")
+		-- Quedan ordenados de más a menos productivo y sale el peor.
+		harness.equal(entries[1].formId, "mantis")
+		harness.equal(entries[#entries].formId, "ladybug")
 		harness.equal(#entries, Balance.terrarium.slots)
 	end,
 	["the highest mutation names the variant"] = function()
