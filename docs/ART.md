@@ -38,8 +38,11 @@ run summary.
 - Bugs, the boss and most props are AI-generated textured meshes. Their asset ids, sizes and
   offsets live in `src/client/view/MeshAssets.luau`; `MeshLibrary` downloads them once at boot and
   the ellipsoid models remain as a fallback if any of them fails to load.
-- The mesh assets are owned by the creator's user account while the game belongs to a group. They
-  load in a local place; loading them in the published group experience is still unverified.
+- The mesh and texture assets are owned by the creator's user account while the game belongs to a
+  group, so the experience needs an explicit `Use` grant for each of them (Creator Hub → game →
+  Configurations → Permissions, or `PATCH /asset-permissions-api/v1/assets/permissions`). Without it
+  every mesh fails and the fallback models show up. The 48 current assets are granted; **grant any new
+  id added to `MeshAssets.luau`**.
 - Textured meshes ignore `Part.Color`, so edible things are marked only by the ground ring.
 - The play area uses `LeafyGrass` with a few `Grass` patches: terrain grass blades hide small food.
 - Golden variants (2.5% of non-pollen spawns) are decided by the server and are worth six times more.

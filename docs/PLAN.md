@@ -16,7 +16,7 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | done |
 | 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | built; the mix still needs to be listened to |
 | R | Eat-to-evolve redesign | Edible tiers per form, combo, dash on Space, dodge-and-ram boss, shorter runs (see below) | done |
-| 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | run verified; rejoin and evidence pending |
+| 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | done |
 
 ## Decisions
 
@@ -130,7 +130,13 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
   the tooling, so the touch button was verified with a mouse click. Nobody has played the boss by hand and
   reported on it yet.
 
+- Release v0.1.0 check, in the cloud place from Studio: all meshes load after the asset grants; on a simulated
+  Galaxy A06 a steering bot went larva → ladybug (0:20) → rhino beetle (1:30) → mantis (2:39), beat the
+  Wolf Spider at 3:10, and DNA and terrarium survived a rejoin. Only the known `203785492` warning in Output.
+
 ## Open items
+
+- A playtest on a live Roblox server, on a real phone, and a real purchase are still unverified.
 
 - Listen to the music and effects and adjust choices and volumes.
 - `rbxassetid://203785492` warns "asset type does not match" on boot; nothing in the game tree refers to it.

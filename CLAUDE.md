@@ -1,7 +1,7 @@
 # Mossling
 
 Cozy-but-chaotic Roblox roguelite: hatch as a tiny bug, eat to grow +1, pick mutations and
-metamorphose through 5–8 minute runs against bug hordes and a giant boss. Every final form lives
+metamorphose through runs of about 3 minutes that end against a giant boss. Every final form lives
 on in an idle terrarium that earns DNA for permanent evolutions.
 
 ## Read first
@@ -52,7 +52,7 @@ docs         plan and technical notes
 - Server-authoritative: the client only requests and displays. Every remote is declared in one place, typed, validated and rate limited.
 - Balance lives in data modules under `src/shared/config`; logic never hardcodes tuning numbers.
 - Short functions with one responsibility. No TODOs, placeholders or pseudocode.
-- No monetization yet (keep room for it). Paid random items are forbidden.
+- Monetization is cosmetic and convenience only (`docs/MONETIZATION.md`). Paid random items are forbidden.
 - Original characters, names, UI and art only.
 
 ## Git flow
