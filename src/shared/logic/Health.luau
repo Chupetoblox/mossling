@@ -8,6 +8,9 @@ local Progression = require("./Progression")
 type State = ArenaState.State
 type Events = ArenaState.Events
 
+-- El jefe en el aire, mareado o recién golpeado no lastima al tocarlo.
+local HARMLESS: { [string]: boolean } = { leap = true, stunned = true, recoil = true }
+
 local Health = {}
 
 function Health.heal(state: State, amount: number)
@@ -16,7 +19,7 @@ end
 
 -- El escudo absorbe primero; después de un golpe hay un respiro.
 function Health.hurt(state: State, events: Events, amount: number)
-	if amount <= 0 or state.invulnerable > 0 or state.outcome then
+	if amount <= 0 or state.invulnerable > 0 or state.outcome or state.downed then
 		return
 	end
 	state.invulnerable = Run.hurtCooldownSeconds
@@ -25,20 +28,27 @@ function Health.hurt(state: State, events: Events, amount: number)
 	state.shield -= absorbed
 	state.health = math.max(state.health - (amount - absorbed), 0)
 	events.hurt += amount
-	if state.health <= 0 then
+	if state.health > 0 then
+		return
+	end
+	if state.canRevive then
+		state.canRevive, state.downed, events.downed = false, true, true
+	else
 		state.outcome, events.finished = "defeat", "defeat"
 	end
 end
 
+-- Lastima lo que tiene daño y todavía no se puede comer.
 function Health.contact(state: State, events: Events)
 	local reach = Run.hitRadius * Progression.visualScale(state.size)
+	local tier = Progression.tier(state.formId)
 	for _, entity in state.entities do
-		local enemy = ArenaState.enemyOf(entity)
-		if enemy and enemy.contactDamage > 0 then
+		local species = ArenaState.speciesOf(entity)
+		if species.contactDamage > 0 and species.tier > tier and not HARMLESS[entity.mode] then
 			local dx, dz = entity.x - state.x, entity.z - state.z
-			local touch = reach + enemy.radius
+			local touch = reach + species.radius
 			if dx * dx + dz * dz <= touch * touch then
-				Health.hurt(state, events, enemy.contactDamage)
+				Health.hurt(state, events, species.contactDamage)
 			end
 		end
 	end

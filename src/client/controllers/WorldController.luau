@@ -5,18 +5,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Biomes = require(Shared.config.Biomes)
-local Hub = require(Shared.config.Hub)
 local Run = require(Shared.config.Run)
 local Payloads = require(Shared.net.Payloads)
+local Signal = require(Shared.util.Signal)
 local MeadowBuilder = require(script.Parent.Parent.world.MeadowBuilder)
-local Portal = require(script.Parent.Parent.world.Portal)
 local RunController = require(script.Parent.RunController)
 
 local WALL_SEGMENTS = 36
+-- En el hub el centro queda libre de plantas altas.
+local HUB_CLEARING = 40
+local HUB_ORIGIN = Vector3.new(0, Run.surfaceHeight, 0)
 
 local WorldController = {}
 
 WorldController.name = "WorldController"
+-- Se avisa con true cuando el escenario nuevo es el hub.
+WorldController.sceneShown = Signal.new() :: Signal.Signal<boolean>
 
 local scene: Model? = nil
 local sceneOrigin: Vector3? = nil
@@ -41,7 +45,11 @@ local function addBoundary(parent: Instance, origin: Vector3, radius: number)
 	end
 end
 
-local function show(origin: Vector3, isHub: boolean)
+function WorldController.inHub(): boolean
+	return sceneOrigin == HUB_ORIGIN
+end
+
+function WorldController.show(origin: Vector3, isHub: boolean)
 	if sceneOrigin == origin then
 		return
 	end
@@ -50,20 +58,17 @@ local function show(origin: Vector3, isHub: boolean)
 	end
 	-- El terreno es local: borrarlo no afecta a otros jugadores.
 	workspace.Terrain:Clear()
-	local meadow = MeadowBuilder.build(origin, playRadius())
-	if isHub then
-		Portal.build(meadow, origin + Hub.portalPosition)
-	end
+	local clearing = if isHub then HUB_CLEARING else 0
+	local meadow = MeadowBuilder.build(origin, playRadius(), clearing)
 	addBoundary(meadow, origin, playRadius())
 	scene, sceneOrigin = meadow, origin
+	WorldController.sceneShown.fire(isHub)
 end
 
 local function onState(state: Payloads.RunState)
-	if state.status == "preparing" then
-		show(state.origin, false)
-		RunController.confirmArena(state.runId)
-	elseif state.status == "hub" then
-		show(Vector3.new(0, Run.surfaceHeight, 0), true)
+	-- La arena la muestra EntryController, cuando la transición tapó la pantalla.
+	if state.status == "hub" then
+		WorldController.show(HUB_ORIGIN, true)
 	end
 end
 

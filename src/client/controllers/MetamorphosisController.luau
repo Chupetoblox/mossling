@@ -1,14 +1,17 @@
 --!strict
--- Cinemática: la seda envuelve a la larva, el capullo late y se abre la forma nueva.
+-- Cinemática corta: la seda envuelve al bicho, el capullo late y se abre la forma nueva.
 -- El server ya decidió el cambio; acá solo se muestra.
 
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CharacterConfig = require(Shared.config.Character)
 local Audio = require(Shared.config.Audio)
 local Progression = require(Shared.logic.Progression)
 local Payloads = require(Shared.net.Payloads)
@@ -25,10 +28,10 @@ local RunController = require(script.Parent.RunController)
 local WorldController = require(script.Parent.WorldController)
 
 -- Momentos de la cinemática, en segundos.
-local WRAP_START = 0.45
-local WRAP_END = 1.4
-local REVEAL = 3.4
-local BARS_OUT = 4.6
+local WRAP_START = 0.1
+local WRAP_END = 0.5
+local REVEAL = 1.15
+local BARS_OUT = 1.8
 -- Radio despejado alrededor del capullo, por unidad de escala del bicho.
 local CLEARING_RADIUS = 14
 
@@ -77,14 +80,25 @@ local function dim(tint: ColorCorrectionEffect, amount: number, seconds: number)
 	TweenService:Create(tint, TweenInfo.new(seconds), goal):Play()
 end
 
+-- Destello blanco de un instante al abrirse el capullo.
+local function flash()
+	local glare = Instance.new("ColorCorrectionEffect")
+	glare.Brightness = 0.55
+	glare.Parent = Lighting
+	TweenService:Create(glare, TweenInfo.new(0.35), { Brightness = 0 }):Play()
+	Debris:AddItem(glare, 0.4)
+end
+
 local function revealForm(current: Scene, formName: string)
 	current.revealed = true
 	current.cocoon.burst()
 	BugController.disguise(nil)
 	BugController.pop()
-	local base = BugController.anchor()
+	local base, scale = BugController.anchor()
 	if base then
 		Effects.celebrate(base.Position + Vector3.new(0, 2, 0))
+		Effects.shockwave(base.Position + Vector3.new(0, 0.5, 0), 22 * scale)
+		flash()
 	end
 	dim(current.tint, 0, 0.4)
 	current.overlay.reveal(formName)
@@ -158,11 +172,16 @@ local function play(payload: Payloads.Metamorphosis)
 	MetamorphosisController.playingChanged.fire(true)
 	GuiService.TouchControlsEnabled = false
 	BugController.disguise(payload.fromFormId)
-	dim(tint, 1, 0.8)
+	dim(tint, 1, 0.35)
 	Sounds.play(Audio.cocoon)
 	CinematicCamera.play(BugController.anchor, payload.seconds, REVEAL)
 
 	local formName = Progression.formById(payload.formId :: any).displayName
+	local character = Players.LocalPlayer.Character
+	-- Con aspecto comprado no cambia la figura: lo que se gana es el poder.
+	if character and character:GetAttribute(CharacterConfig.skinAttribute) then
+		formName = `{formName} power`
+	end
 	current.connection = RunService.Heartbeat:Connect(function(dt)
 		advance(current, formName, payload.seconds, dt)
 	end)

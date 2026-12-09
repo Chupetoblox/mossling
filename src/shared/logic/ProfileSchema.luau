@@ -16,6 +16,12 @@ export type ProfileData = {
 	terrarium: { TerrariumEntry },
 	-- Marca de tiempo (os.time) usada para la ganancia offline.
 	lastSeenAt: number,
+	-- Revivir comprados y todavía sin usar.
+	reviveTokens: number,
+	-- PurchaseId de las compras ya entregadas.
+	receipts: { string },
+	-- Tiene un aspecto comprado pero prefiere no usarlo.
+	skinHidden: boolean,
 }
 
 -- Un paso lleva los datos de la versión N a la N+1. Nunca editar uno ya publicado.
@@ -23,7 +29,7 @@ export type MigrationStep = (data: { [string]: any }) -> ()
 
 local ProfileSchema = {}
 
-ProfileSchema.currentVersion = 1
+ProfileSchema.currentVersion = 2
 
 -- Índice = versión de origen + 1 (el primero migra de 0 a 1).
 ProfileSchema.steps = {
@@ -32,6 +38,11 @@ ProfileSchema.steps = {
 		data.evolution = data.evolution or {}
 		data.terrarium = data.terrarium or {}
 		data.lastSeenAt = data.lastSeenAt or 0
+	end,
+	function(data)
+		data.reviveTokens = data.reviveTokens or 0
+		data.receipts = data.receipts or {}
+		data.skinHidden = data.skinHidden or false
 	end,
 } :: { MigrationStep }
 
@@ -42,6 +53,9 @@ function ProfileSchema.default(): ProfileData
 		evolution = {},
 		terrarium = {},
 		lastSeenAt = 0,
+		reviveTokens = 0,
+		receipts = {},
+		skinHidden = false,
 	}
 end
 
@@ -131,6 +145,18 @@ local function sanitizeTerrarium(value: unknown): { TerrariumEntry }
 	return result
 end
 
+local function sanitizeReceipts(value: unknown): { string }
+	local result: { string } = {}
+	if type(value) == "table" then
+		for _, item in value :: { unknown } do
+			if type(item) == "string" then
+				table.insert(result, item)
+			end
+		end
+	end
+	return result
+end
+
 -- Migra y normaliza los valores antes de usarlos en el juego.
 function ProfileSchema.load(raw: unknown): (ProfileData?, string?)
 	local data, problem = ProfileSchema.migrate(raw)
@@ -138,6 +164,9 @@ function ProfileSchema.load(raw: unknown): (ProfileData?, string?)
 		return nil, problem
 	end
 	data.dna = nonNegative(data.dna)
+	data.reviveTokens = math.floor(nonNegative(data.reviveTokens))
+	data.receipts = sanitizeReceipts(data.receipts)
+	data.skinHidden = data.skinHidden == true
 	data.evolution = sanitizeEvolution(data.evolution)
 	data.terrarium = sanitizeTerrarium(data.terrarium)
 	data.lastSeenAt = nonNegative(data.lastSeenAt)

@@ -8,13 +8,19 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CharacterConfig = require(Shared.config.Character)
 local Run = require(Shared.config.Run)
+local Store = require(Shared.config.Store)
 local Guard = require(Shared.logic.Guard)
 local SlotPool = require(Shared.logic.SlotPool)
+local Terrarium = require(Shared.logic.Terrarium)
 local Remotes = require(Shared.net.Remotes)
 local ServerNet = require(script.Parent.Parent.net.ServerNet)
 local RunSession = require(script.Parent.Parent.run.RunSession)
+local Passes = require(script.Parent.Parent.store.Passes)
 local DataService = require(script.Parent.DataService)
 local HubService = require(script.Parent.HubService)
+local ProfileSyncService = require(script.Parent.ProfileSyncService)
+local StoreService = require(script.Parent.StoreService)
+local TerrariumService = require(script.Parent.TerrariumService)
 
 -- Evita que el portal reinicie una run apenas se vuelve al hub.
 local RESTART_COOLDOWN_SECONDS = 3
@@ -55,7 +61,6 @@ local function restoreMovement(character: Model)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.WalkSpeed = Run.baseWalkSpeed
-		humanoid.JumpPower = CharacterConfig.jumpPower
 	end
 end
 
@@ -101,7 +106,10 @@ local function activate(player: Player, runId: number)
 	local character = aliveCharacter(player)
 	if session and character and session.runId == runId and session.status == "preparing" then
 		local data = DataService.get(player)
-		RunSession.activate(session, character, if data then data.evolution else {})
+		local evolution = if data then data.evolution else {}
+		-- Se ofrece si se puede comprar o si tiene uno guardado.
+		local canRevive = data ~= nil and (Store.isAvailable(Store.revive) or data.reviveTokens > 0)
+		RunSession.activate(session, character, evolution, canRevive)
 	end
 end
 
@@ -116,6 +124,13 @@ local function choose(player: Player, id: string)
 	end
 end
 
+local function dash(player: Player)
+	local session = sessions[player]
+	if session then
+		RunSession.dash(session)
+	end
+end
+
 local function signalOnly(): boolean?
 	return true
 end
@@ -124,9 +139,54 @@ local function parseRunId(value: unknown): number?
 	return Guard.integer(value, 1, 2 ^ 31)
 end
 
+-- Sin datos cargados la run no paga nada.
+local function settle(player: Player, run: Terrarium.RunSummary): Terrarium.Reward
+	local data = DataService.get(player)
+	if not data then
+		return { dna = 0, joined = false, doubled = false }
+	end
+	local reward = Terrarium.settleRun(data, run, os.time(), Passes.get(player))
+	ProfileSyncService.publish(player)
+	TerrariumService.refresh(player)
+	return reward
+end
+
+local function reviveTokens(player: Player): number
+	local data = DataService.get(player)
+	return if data then data.reviveTokens else 0
+end
+
+-- Gasta un revivir guardado solo si de verdad se levanta.
+local function useRevive(player: Player)
+	local session = sessions[player]
+	local data = DataService.get(player)
+	if session and data and data.reviveTokens > 0 and RunSession.revive(session) then
+		data.reviveTokens -= 1
+		ProfileSyncService.publish(player)
+	end
+end
+
+local function setBuying(player: Player, buying: boolean)
+	local session = sessions[player]
+	if session then
+		RunSession.setBuying(session, buying)
+	end
+end
+
+local function declineRevive(player: Player)
+	local session = sessions[player]
+	if session then
+		RunSession.giveUp(session, settle)
+	end
+end
+
+local function parseBoolean(value: unknown): boolean?
+	return if type(value) == "boolean" then value else nil
+end
+
 local function stepAll(dt: number)
 	for _, session in sessions do
-		RunSession.step(session, dt)
+		RunSession.step(session, dt, settle, reviveTokens)
 		if RunSession.expired(session) then
 			leave(session.player)
 		end
@@ -145,6 +205,12 @@ function RunSessionService.init()
 	ServerNet.listen(Remotes.arenaReady, parseRunId, activate)
 	ServerNet.listen(Remotes.leaveRun, signalOnly, leave)
 	ServerNet.listen(Remotes.chooseMutation, parseMutationId, choose)
+	ServerNet.listen(Remotes.dash, signalOnly, dash)
+	ServerNet.listen(Remotes.useRevive, signalOnly, useRevive)
+	ServerNet.listen(Remotes.reviveBuying, parseBoolean, setBuying)
+	ServerNet.listen(Remotes.declineRevive, signalOnly, declineRevive)
+	-- Recién comprado: si está caído se levanta en el acto.
+	StoreService.reviveBought.connect(useRevive)
 	HubService.portalEntered.connect(enterPortal)
 
 	Players.PlayerAdded:Connect(watchCharacter)

@@ -1,8 +1,11 @@
 --!strict
--- Cómo se mueve cada enemigo. Steering simple sobre datos, sin física.
+-- Cómo se mueve cada bicho. Steering simple sobre datos, sin física.
 
-local Enemies = require("../config/Enemies")
+local Run = require("../config/Run")
+local Species = require("../config/Species")
 local ArenaState = require("./ArenaState")
+local BossFight = require("./BossFight")
+local Feeding = require("./Feeding")
 
 type State = ArenaState.State
 type Events = ArenaState.Events
@@ -12,6 +15,9 @@ type Random = ArenaState.Random
 -- Celda de la grilla que evita comparar a todos contra todos.
 local CELL = 4
 local GRID_STRIDE = 4096
+-- Los que ya se pueden comer escapan más despacio de lo que corre el jugador.
+local FLEE_SPEED = 0.7
+local STROLL_SPEED = 0.5
 
 local Behaviours = {}
 
@@ -26,19 +32,49 @@ local function aim(entity: Entity, state: State): number
 	return math.sqrt(dx * dx + dz * dz)
 end
 
-local function wander(entity: Entity, enemy: Enemies.Enemy, dt: number, random: Random)
+local function within(state: State, entity: Entity, radius: number): boolean
+	local dx, dz = state.x - entity.x, state.z - entity.z
+	return dx * dx + dz * dz <= radius * radius
+end
+
+local function wander(entity: Entity, speed: number, dt: number, random: Random)
 	entity.turnIn -= dt
 	if entity.turnIn <= 0 then
 		entity.heading = random() * math.pi * 2
 		entity.turnIn = 1 + random() * 2
 	end
-	advance(entity, enemy.speed, dt)
+	advance(entity, speed, dt)
 end
 
-local function chase(state: State, entity: Entity, enemy: Enemies.Enemy, speed: number, dt: number)
-	-- Se detiene pegado al bicho en vez de atravesarlo.
-	if aim(entity, state) > enemy.radius * 0.8 then
-		advance(entity, speed, dt)
+local function flee(
+	state: State,
+	entity: Entity,
+	species: Species.Species,
+	dt: number,
+	random: Random
+)
+	entity.mode = "move"
+	if not within(state, entity, Run.fleeRadius) then
+		wander(entity, species.speed * STROLL_SPEED, dt, random)
+		return
+	end
+	entity.heading = math.atan2(entity.z - state.z, entity.x - state.x)
+	advance(entity, species.speed * FLEE_SPEED, dt)
+end
+
+-- Persigue solo si lo tiene cerca; si no, pasea.
+local function chase(
+	state: State,
+	entity: Entity,
+	species: Species.Species,
+	dt: number,
+	random: Random
+)
+	if not within(state, entity, Run.aggroRadius) then
+		wander(entity, species.speed * STROLL_SPEED, dt, random)
+	elseif aim(entity, state) > species.radius * 0.8 then
+		-- Se detiene pegado al bicho en vez de atravesarlo.
+		advance(entity, species.speed, dt)
 	end
 end
 
@@ -51,19 +87,21 @@ local function charge(
 	state: State,
 	events: Events,
 	entity: Entity,
-	enemy: Enemies.Enemy,
-	dt: number
+	species: Species.Species,
+	dt: number,
+	random: Random
 )
-	local attack = enemy.charge :: Enemies.Charge
+	local attack = species.charge :: Species.Charge
 	entity.timer -= dt
 	if entity.mode == "move" then
-		chase(state, entity, enemy, enemy.speed, dt)
-		if aim(entity, state) <= attack.range then
+		chase(state, entity, species, dt, random)
+		if within(state, entity, attack.range) then
+			aim(entity, state)
 			enter(entity, "windup", attack.windupSeconds)
 			table.insert(events.telegraphs, {
 				x = state.x,
 				z = state.z,
-				radius = enemy.radius + 1.5,
+				radius = species.radius + 1.5,
 				seconds = attack.windupSeconds,
 			})
 		end
@@ -81,42 +119,18 @@ local function charge(
 	end
 end
 
-local function summon(state: State, events: Events, boss: Entity, enemy: Enemies.Enemy, dt: number)
-	local call = enemy.summon
-	if not call then
-		return
-	end
-	state.summonTimer += dt
-	if state.summonTimer < call.everySeconds then
-		return
-	end
-	state.summonTimer = 0
-	local minion = Enemies.byId[call.enemyId]
-	for index = 1, call.count do
-		local angle = index / call.count * math.pi * 2
-		local x = boss.x + math.cos(angle) * enemy.radius
-		local z = boss.z + math.sin(angle) * enemy.radius
-		ArenaState.add(state, events, minion.netId, x, z)
-	end
-end
-
-local function act(
-	state: State,
-	events: Events,
-	entity: Entity,
-	enemy: Enemies.Enemy,
-	dt: number,
-	random: Random
-)
-	if enemy.behaviour == "wander" then
-		wander(entity, enemy, dt, random)
-	elseif enemy.behaviour == "chase" then
-		chase(state, entity, enemy, enemy.speed, dt)
+local function act(state: State, events: Events, entity: Entity, dt: number, random: Random)
+	local species = ArenaState.speciesOf(entity)
+	if species.behaviour == "boss" then
+		BossFight.step(state, events, entity, dt)
+	elseif Feeding.canEat(state, species) then
+		flee(state, entity, species, dt, random)
+	elseif species.behaviour == "wander" then
+		wander(entity, species.speed, dt, random)
+	elseif species.behaviour == "chase" then
+		chase(state, entity, species, dt, random)
 	else
-		charge(state, events, entity, enemy, dt)
-		if enemy.behaviour == "boss" then
-			summon(state, events, entity, enemy, dt)
-		end
+		charge(state, events, entity, species, dt, random)
 	end
 end
 
@@ -155,7 +169,7 @@ end
 local function separate(crowd: { Entity })
 	local grid: { [number]: { Entity } } = {}
 	for _, entity in crowd do
-		local radius = (ArenaState.enemyOf(entity) :: Enemies.Enemy).radius
+		local radius = ArenaState.speciesOf(entity).radius
 		for offsetX = -CELL, CELL, CELL do
 			for offsetZ = -CELL, CELL, CELL do
 				local neighbours = grid[cellKey(entity.x + offsetX, entity.z + offsetZ)]
@@ -163,8 +177,7 @@ local function separate(crowd: { Entity })
 					continue
 				end
 				for _, other in neighbours do
-					local otherRadius = (ArenaState.enemyOf(other) :: Enemies.Enemy).radius
-					push(entity, other, radius + otherRadius)
+					push(entity, other, radius + ArenaState.speciesOf(other).radius)
 				end
 			end
 		end
@@ -178,7 +191,7 @@ function Behaviours.step(state: State, events: Events, radius: number, dt: numbe
 	-- Copia: los esbirros que aparecen en este paso no se mueven hasta el siguiente.
 	local actors: { Entity } = {}
 	for _, entity in state.entities do
-		if ArenaState.enemyOf(entity) then
+		if ArenaState.speciesOf(entity).behaviour ~= "still" then
 			table.insert(actors, entity)
 		end
 	end
@@ -187,9 +200,8 @@ function Behaviours.step(state: State, events: Events, radius: number, dt: numbe
 	end)
 	local crowd: { Entity } = {}
 	for _, entity in actors do
-		local enemy = ArenaState.enemyOf(entity) :: Enemies.Enemy
-		act(state, events, entity, enemy, dt, random)
-		if enemy.behaviour ~= "boss" then
+		act(state, events, entity, dt, random)
+		if ArenaState.speciesOf(entity).behaviour ~= "boss" then
 			table.insert(crowd, entity)
 		end
 	end

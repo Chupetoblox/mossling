@@ -1,6 +1,14 @@
 --!strict
 -- Formas de los datos que viajan por los remotes.
 
+local ProfileSchema = require("../logic/ProfileSchema")
+
+export type ProfileSnapshot = {
+	data: ProfileSchema.ProfileData,
+	-- Ganado por el terrario antes de esta sesión.
+	offlineDna: number,
+}
+
 export type RunStatus = "hub" | "preparing" | "active"
 
 export type RunState = {
@@ -12,10 +20,10 @@ export type RunState = {
 export type RunProgress = {
 	size: number,
 	gained: number,
-	bitten: number?,
-	level: number,
-	xp: number,
-	xpToNext: number,
+	combo: number,
+	multiplier: number,
+	-- Cuánto le queda al combo antes de cortarse.
+	comboSeconds: number,
 }
 
 export type MutationChoice = {
@@ -25,7 +33,6 @@ export type MutationChoice = {
 
 export type MutationOffer = {
 	runId: number,
-	level: number,
 	choices: { MutationChoice },
 }
 
@@ -34,8 +41,6 @@ export type RunBuild = {
 	runId: number,
 	owned: { [string]: number },
 	dashCooldown: number,
-	glideFallSpeed: number,
-	venomRadius: number,
 	pulseRadius: number,
 }
 
@@ -46,7 +51,14 @@ export type Telegraph = {
 	seconds: number,
 }
 
--- Estado vital de la run; bossHealth es la fracción restante del jefe.
+export type BossStatus = {
+	id: number,
+	hits: number,
+	maxHits: number,
+	mode: string,
+}
+
+-- Estado vital de la run.
 export type RunVitals = {
 	runId: number,
 	elapsed: number,
@@ -54,7 +66,7 @@ export type RunVitals = {
 	maxHealth: number,
 	shield: number,
 	hurt: boolean,
-	bossHealth: number?,
+	boss: BossStatus?,
 }
 
 export type RunResult = {
@@ -64,10 +76,21 @@ export type RunResult = {
 	formId: string,
 	owned: { [string]: number },
 	elapsed: number,
+	dna: number,
+	joinedTerrarium: boolean,
+	doubled: boolean,
+}
+
+export type ReviveOffer = {
+	runId: number,
+	seconds: number,
+	-- Revivir ya comprados y sin usar.
+	tokens: number,
+	size: number,
+	formId: string,
 }
 
 export type CombatEffects = {
-	shots: { number },
 	pulsed: boolean,
 	telegraphs: { Telegraph },
 }
@@ -84,6 +107,7 @@ export type SpawnedEntity = {
 	kind: number,
 	x: number,
 	z: number,
+	shiny: boolean,
 }
 
 export type RemovedEntity = {

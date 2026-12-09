@@ -7,9 +7,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Biomes = require(Shared.config.Biomes)
 local CharacterConfig = require(Shared.config.Character)
 local Run = require(Shared.config.Run)
+local Store = require(Shared.config.Store)
 local ArenaSim = require(Shared.logic.ArenaSim)
 local ArenaState = require(Shared.logic.ArenaState)
-local Leveling = require(Shared.logic.Leveling)
+local Feeding = require(Shared.logic.Feeding)
+local Picks = require(Shared.logic.Picks)
+local Terrarium = require(Shared.logic.Terrarium)
 local Payloads = require(Shared.net.Payloads)
 local RunPublisher = require(script.Parent.RunPublisher)
 
@@ -27,7 +30,12 @@ export type RunSession = {
 	finishedFor: number,
 	-- Número de la última oferta enviada, para no repetirla.
 	sentOffer: number,
+	-- Segundos que quedan para decidir si revive.
+	reviveLeft: number,
 }
+
+-- Cobra la run terminada; lo resuelve quien conoce los datos del jugador.
+export type Settle = (player: Player, run: Terrarium.RunSummary) -> Terrarium.Reward
 
 local RunSessionModule = {}
 
@@ -49,14 +57,12 @@ local function publishState(session: RunSession)
 	})
 end
 
--- Velocidad según la build; durante la pausa el bicho no se mueve.
+-- Velocidad según la build y el combo; durante la pausa el bicho no se mueve.
 local function applyMovement(session: RunSession, state: ArenaState.State)
 	local character = session.player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		local frozen = ArenaSim.isFrozen(state)
-		humanoid.WalkSpeed = if frozen then 0 else state.stats.walkSpeed
-		humanoid.JumpPower = if frozen then 0 else CharacterConfig.jumpPower
+		humanoid.WalkSpeed = if ArenaSim.isFrozen(state) then 0 else Feeding.walkSpeed(state)
 	end
 end
 
@@ -87,6 +93,7 @@ function RunSessionModule.new(
 		vitalsTimer = 0,
 		finishedFor = 0,
 		sentOffer = 0,
+		reviveLeft = 0,
 	}
 	publishState(session)
 	return session
@@ -96,9 +103,11 @@ end
 function RunSessionModule.activate(
 	session: RunSession,
 	character: Model,
-	evolution: { [string]: number }
+	evolution: { [string]: number },
+	canRevive: boolean
 )
 	local state, events = ArenaSim.new(biome(), evolution, roll(session))
+	state.canRevive = canRevive
 	session.state = state
 	session.status = "active"
 	character:PivotTo(CFrame.new(session.origin + Vector3.new(0, 3, 0)))
@@ -137,7 +146,21 @@ local function publishForm(session: RunSession, state: ArenaState.State, events:
 		})
 	elseif events.evolved then
 		applyMovement(session, state)
+		RunPublisher.build(session.player, session.runId, state)
+		RunPublisher.vitals(session.player, session.runId, state, false)
 	end
+end
+
+local function publishResult(session: RunSession, state: ArenaState.State, settle: Settle)
+	local reward = settle(session.player, {
+		size = state.size,
+		formId = state.formId,
+		victory = state.outcome == "victory",
+		owned = state.owned,
+	})
+	applyMovement(session, state)
+	RunPublisher.vitals(session.player, session.runId, state, false)
+	RunPublisher.result(session.player, session.runId, state, reward)
 end
 
 local function publishStep(session: RunSession, state: ArenaState.State, events: ArenaState.Events)
@@ -146,19 +169,17 @@ local function publishStep(session: RunSession, state: ArenaState.State, events:
 		local character = session.player.Character :: Model
 		character:SetAttribute(CharacterConfig.sizeAttribute, state.size)
 	end
-	if events.gained > 0 or events.bitten then
+	if events.gained > 0 or events.comboChanged then
 		RunPublisher.progress(session.player, state, events)
+	end
+	if events.comboChanged then
+		applyMovement(session, state)
 	end
 	RunPublisher.effects(session.player, events)
 	publishForm(session, state, events)
 	publishOffer(session, state)
-	if events.hurt > 0 or events.bossSpawned then
+	if events.hurt > 0 or events.bossSpawned or events.bossChanged then
 		RunPublisher.vitals(session.player, session.runId, state, events.hurt > 0)
-	end
-	if events.finished then
-		applyMovement(session, state)
-		RunPublisher.vitals(session.player, session.runId, state, false)
-		RunPublisher.result(session.player, session.runId, state)
 	end
 end
 
@@ -176,7 +197,60 @@ local function publishPeriodic(session: RunSession, state: ArenaState.State, dt:
 	end
 end
 
-function RunSessionModule.step(session: RunSession, dt: number)
+-- Cayó: se le ofrece revivir y la arena espera.
+local function offerRevive(session: RunSession, state: ArenaState.State, tokens: number)
+	session.reviveLeft = Store.offer.seconds
+	applyMovement(session, state)
+	RunPublisher.vitals(session.player, session.runId, state, true)
+	RunPublisher.reviveOffer(session.player, {
+		runId = session.runId,
+		seconds = Store.offer.seconds,
+		tokens = tokens,
+		size = state.size,
+		formId = state.formId,
+	})
+end
+
+function RunSessionModule.giveUp(session: RunSession, settle: Settle)
+	local state = session.state
+	if state and ArenaSim.giveUp(state) then
+		publishResult(session, state, settle)
+	end
+end
+
+function RunSessionModule.isDowned(session: RunSession): boolean
+	local state = session.state
+	return state ~= nil and state.downed
+end
+
+function RunSessionModule.revive(session: RunSession): boolean
+	local state = session.state
+	if not state then
+		return false
+	end
+	local revived, events = ArenaSim.revive(state)
+	if revived then
+		RunPublisher.entities(session.player, session.runId, events)
+		applyMovement(session, state)
+		RunPublisher.vitals(session.player, session.runId, state, false)
+		RunPublisher.revived(session.player, session.runId)
+	end
+	return revived
+end
+
+-- Con la compra abierta el plazo se alarga; al cerrarla vuelve al normal.
+function RunSessionModule.setBuying(session: RunSession, buying: boolean)
+	if RunSessionModule.isDowned(session) then
+		session.reviveLeft = if buying then Store.offer.purchaseSeconds else Store.offer.seconds
+	end
+end
+
+function RunSessionModule.step(
+	session: RunSession,
+	dt: number,
+	settle: Settle,
+	tokens: (player: Player) -> number
+)
 	local state = session.state
 	local input = state and readInput(session)
 	if not state or not input then
@@ -186,7 +260,21 @@ function RunSessionModule.step(session: RunSession, dt: number)
 		session.finishedFor += dt
 		return
 	end
-	publishStep(session, state, ArenaSim.step(state, biome(), input, dt, roll(session)))
+	if state.downed then
+		session.reviveLeft -= dt
+		if session.reviveLeft <= 0 then
+			RunSessionModule.giveUp(session, settle)
+		end
+		return
+	end
+	local events = ArenaSim.step(state, biome(), input, dt, roll(session))
+	publishStep(session, state, events)
+	if events.downed then
+		offerRevive(session, state, tokens(session.player))
+	end
+	if events.finished then
+		publishResult(session, state, settle)
+	end
 	publishPeriodic(session, state, dt)
 end
 
@@ -197,12 +285,19 @@ end
 
 function RunSessionModule.choose(session: RunSession, id: string)
 	local state = session.state
-	if not state or not Leveling.choose(state, id, roll(session)) then
+	if not state or not Picks.choose(state, id, roll(session)) then
 		return
 	end
 	applyMovement(session, state)
 	RunPublisher.build(session.player, session.runId, state)
 	publishOffer(session, state)
+end
+
+function RunSessionModule.dash(session: RunSession)
+	local state = session.state
+	if state then
+		ArenaSim.dash(state)
+	end
 end
 
 -- Avisa al cliente que vuelve al hub.

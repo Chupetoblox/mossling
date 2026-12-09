@@ -55,7 +55,7 @@ local function pick(index: number)
 	end
 end
 
-local function addBackdrop(parent: ScreenGui, level: number)
+local function addBackdrop(parent: ScreenGui)
 	local shade = Instance.new("Frame")
 	shade.Size = UDim2.fromScale(3, 3)
 	shade.Position = UDim2.fromScale(-1, -1)
@@ -64,7 +64,7 @@ local function addBackdrop(parent: ScreenGui, level: number)
 	shade.BorderSizePixel = 0
 	shade.Parent = parent
 
-	local title = Widgets.label(parent, `Level {level}! Pick a mutation`, 40)
+	local title = Widgets.label(parent, "You evolved! Pick a mutation", 40)
 	title.AnchorPoint = Vector2.new(0.5, 1)
 	title.Position = UDim2.new(0.5, 0, 0.5, CARD_OFFSET - 160)
 	title.Size = UDim2.fromOffset(600, 50)
@@ -99,7 +99,7 @@ local function open(offer: Payloads.MutationOffer)
 	local target = screen :: ScreenGui
 	current = offer
 	shownAt = os.clock()
-	addBackdrop(target, offer.level)
+	addBackdrop(target)
 	for index in offer.choices do
 		addCard(target, offer, index)
 	end

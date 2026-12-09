@@ -1,6 +1,7 @@
 --!strict
 -- Aspecto de los bichos. Redondos y con ojos grandes; miran hacia -Z, apoyados en y = 0.
 
+local MeshLibrary = require(script.Parent.MeshLibrary)
 local Rig = require(script.Parent.Rig)
 
 local Models = {}
@@ -195,9 +196,25 @@ function Models.mantis(): { Rig.Piece }
 	return pieces
 end
 
-function Models.forForm(formId: string): { Rig.Piece }
-	local build = (Models :: any)[formId] or Models.larva
-	return build()
+-- T-Rex de respaldo, por si la malla no llega.
+function Models.trex(): { Rig.Piece }
+	local green = Color3.fromRGB(62, 160, 76)
+	local spike = Color3.fromRGB(226, 110, 52)
+	local pieces = {
+		piece(Vector3.new(2.2, 2.6, 2.4), Vector3.new(0, 2, 0.4), green),
+		piece(Vector3.new(2.5, 2.2, 2.7), Vector3.new(0, 4.1, -0.7), green),
+		limb(Vector3.new(0, 1.7, 1.2), Vector3.new(0, 1, 3.4), 0.9, green),
+	}
+	for side = -1, 1, 2 do
+		local hip = Vector3.new(side * 0.8, 1.5, 0.4)
+		table.insert(pieces, limb(hip, Vector3.new(side * 0.9, 0.35, 0), 0.8, green))
+	end
+	for index = 0, 2 do
+		local back = Vector3.new(0, 4.9 - index * 1.2, 0.5 + index * 0.7)
+		table.insert(pieces, piece(Vector3.new(0.3, 0.9, 0.7), back, spike))
+	end
+	addEyes(pieces, Vector3.new(0, 4.5, -1.9), 0.8)
+	return pieces
 end
 
 -- Los enemigos usan pocas piezas: puede haber más de cien a la vez.
@@ -284,8 +301,12 @@ function Models.wolfSpider(): { Rig.Piece }
 			local hip = Vector3.new(side * 3, 4.8, z)
 			local knee = Vector3.new(side * 8.5, 8, z + (index - 1.5) * 1.6)
 			local foot = Vector3.new(side * 11, 0.4, z + (index - 1.5) * 3)
-			table.insert(pieces, limb(hip, knee, 1.2, dark))
-			table.insert(pieces, limb(knee, foot, 0.9, fur))
+			-- Se pierden de a una, alternando lados, con cada golpe.
+			local order = index * 2 + (if side < 0 then 1 else 2)
+			for _, segment in { limb(hip, knee, 1.2, dark), limb(knee, foot, 0.9, fur) } do
+				segment.group = order
+				table.insert(pieces, segment)
+			end
 		end
 		table.insert(
 			pieces,
@@ -298,8 +319,94 @@ function Models.wolfSpider(): { Rig.Piece }
 	return pieces
 end
 
+-- Cría de araña: la misma silueta del jefe en chico.
+function Models.spiderling(): { Rig.Piece }
+	local fur = Color3.fromRGB(156, 112, 150)
+	local pieces = {
+		piece(Vector3.new(2.2, 1.9, 2.3), Vector3.new(0, 1.3, 0.8), fur),
+		piece(Vector3.new(1.7, 1.4, 1.5), Vector3.new(0, 1.1, -0.8), fur:Lerp(BLACK, 0.3)),
+	}
+	for side = -1, 1, 2 do
+		for step = -1, 1 do
+			local hip = Vector3.new(side * 0.7, 1.1, step * 0.8)
+			local foot = Vector3.new(side * 2, 0.2, step * 1.4)
+			table.insert(pieces, limb(hip, foot, 0.3, BLACK))
+		end
+	end
+	addSimpleEyes(pieces, Vector3.new(0, 1.4, -1.4), 0.62)
+	return pieces
+end
+
+-- Mata de pasto tierno.
+function Models.grass(): { Rig.Piece }
+	local green = Color3.fromRGB(132, 214, 84)
+	local pieces = {}
+	for index = -1, 1 do
+		local lean = CFrame.new(index * 0.55, 0, 0) * CFrame.Angles(0, 0, math.rad(-index * 24))
+		table.insert(pieces, {
+			size = Vector3.new(0.55, 2.4 - math.abs(index) * 0.5, 0.32),
+			offset = lean * CFrame.new(0, 1.1, 0),
+			color = if index == 0 then green else green:Lerp(BLACK, 0.12),
+		})
+	end
+	return pieces
+end
+
+-- Pétalo caído.
+function Models.petal(): { Rig.Piece }
+	local pink = Color3.fromRGB(255, 168, 196)
+	local blade = CFrame.new(0, 0.45, 0) * CFrame.Angles(math.rad(16), 0, 0)
+	return {
+		{ size = Vector3.new(1.7, 0.35, 2.7), offset = blade, color = pink },
+		{
+			size = Vector3.new(0.5, 0.2, 1.6),
+			offset = blade * CFrame.new(0, 0.16, 0.2),
+			color = pink:Lerp(WHITE, 0.55),
+		},
+	}
+end
+
+function Models.flower(): { Rig.Piece }
+	local petal = Color3.fromRGB(255, 255, 250)
+	local pieces = {
+		piece(Vector3.new(0.4, 2.4, 0.4), Vector3.new(0, 1.1, 0), Color3.fromRGB(104, 170, 70)),
+		piece(Vector3.new(1.3, 0.9, 1.3), Vector3.new(0, 2.7, 0), Color3.fromRGB(255, 190, 52)),
+	}
+	for index = 1, 5 do
+		local turn = CFrame.new(0, 2.5, 0) * CFrame.Angles(0, index * math.pi * 2 / 5, 0)
+		table.insert(pieces, {
+			size = Vector3.new(1, 0.32, 1.7),
+			offset = turn * CFrame.new(0, 0, -1.1),
+			color = petal,
+		})
+	end
+	return pieces
+end
+
+function Models.mushroom(): { Rig.Piece }
+	local cap = Color3.fromRGB(232, 90, 84)
+	local pieces = {
+		piece(Vector3.new(1.1, 2, 1.1), Vector3.new(0, 0.9, 0), Color3.fromRGB(245, 232, 205)),
+		piece(Vector3.new(3, 1.7, 3), Vector3.new(0, 2.2, 0), cap),
+	}
+	for index = 1, 3 do
+		local angle = index * math.pi * 2 / 3
+		local dot = Vector3.new(math.cos(angle) * 0.85, 2.85, math.sin(angle) * 0.85)
+		table.insert(pieces, piece(Vector3.new(0.55, 0.3, 0.55), dot, WHITE))
+	end
+	return pieces
+end
+
+function Models.pebble(): { Rig.Piece }
+	local stone = Color3.fromRGB(168, 176, 200)
+	return {
+		piece(Vector3.new(3, 1.9, 2.6), Vector3.new(0, 0.85, 0), stone),
+		piece(Vector3.new(1.4, 1, 1.3), Vector3.new(0.9, 1.4, 0.4), stone:Lerp(WHITE, 0.3)),
+	}
+end
+
 -- Bocado: grano de polen brillante.
-function Models.morsel(): { Rig.Piece }
+function Models.pollen(): { Rig.Piece }
 	local pollen = Color3.fromRGB(255, 205, 70)
 	local core = piece(Vector3.one * 1.1, Vector3.new(0, 0, 0), pollen)
 	core.material = Enum.Material.Neon
@@ -310,6 +417,34 @@ function Models.morsel(): { Rig.Piece }
 		table.insert(pieces, piece(Vector3.one * 0.55, bump, pollen:Lerp(WHITE, 0.35)))
 	end
 	return pieces
+end
+
+local function fromMesh(model: any): { Rig.Piece }
+	local pieces = {}
+	local turn = model.turn or CFrame.identity
+	local lift = Vector3.new(0, model.height / 2, 0)
+	for _, spec in model.parts do
+		local position = (turn * spec.center + lift) * model.scale
+		table.insert(pieces, {
+			size = spec.size * model.scale,
+			offset = turn + position,
+			color = WHITE,
+			mesh = spec.mesh,
+			stride = spec.stride,
+			group = spec.group,
+		})
+	end
+	return pieces
+end
+
+-- La malla si está disponible; si no, la versión armada con elipsoides.
+function Models.pieces(id: string): { Rig.Piece }
+	local mesh = MeshLibrary.find(id)
+	if mesh then
+		return fromMesh(mesh)
+	end
+	local build = (Models :: any)[id] or Models.larva
+	return build()
 end
 
 return Models

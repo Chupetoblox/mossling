@@ -1,6 +1,7 @@
 --!strict
 -- Bichos en los que se transforma el jugador, cada uno más grande que el anterior.
 -- No es una línea evolutiva real: la gracia es querer llegar al siguiente.
+-- La posición en la lista es el tier: define qué puede comer.
 
 export type FormId = "larva" | "ladybug" | "rhinoBeetle" | "mantis"
 
@@ -10,7 +11,6 @@ export type Form = {
 	requiredSize: number,
 	-- Cuánto más grande se ve (y alcanza) que lo que ya da el Size.
 	bodyScale: number,
-	damageMultiplier: number,
 	speedMultiplier: number,
 	healthMultiplier: number,
 	-- ADN por segundo base cuando la forma vive en el terrario.
@@ -28,7 +28,6 @@ Forms.ordered = {
 		displayName = "Larva",
 		requiredSize = 0,
 		bodyScale = 1,
-		damageMultiplier = 1,
 		speedMultiplier = 1,
 		healthMultiplier = 1,
 		terrariumDnaPerSecond = 0.01,
@@ -37,33 +36,30 @@ Forms.ordered = {
 	{
 		id = "ladybug",
 		displayName = "Ladybug",
-		requiredSize = 60,
-		bodyScale = 1,
-		damageMultiplier = 1.25,
-		speedMultiplier = 1.1,
-		healthMultiplier = 1,
+		requiredSize = 80,
+		bodyScale = 1.1,
+		speedMultiplier = 1.06,
+		healthMultiplier = 1.2,
 		terrariumDnaPerSecond = 0.02,
 		runDnaBonus = 30,
 	},
 	{
 		id = "rhinoBeetle",
 		displayName = "Rhino Beetle",
-		requiredSize = 220,
-		bodyScale = 1.25,
-		damageMultiplier = 1.6,
+		requiredSize = 900,
+		bodyScale = 1.3,
 		speedMultiplier = 1.12,
-		healthMultiplier = 1.4,
+		healthMultiplier = 1.5,
 		terrariumDnaPerSecond = 0.035,
 		runDnaBonus = 60,
 	},
 	{
 		id = "mantis",
 		displayName = "Mantis",
-		requiredSize = 500,
-		bodyScale = 1.4,
-		damageMultiplier = 2.1,
-		speedMultiplier = 1.2,
-		healthMultiplier = 1.7,
+		requiredSize = 3500,
+		bodyScale = 1.45,
+		speedMultiplier = 1.18,
+		healthMultiplier = 1.8,
 		terrariumDnaPerSecond = 0.06,
 		runDnaBonus = 110,
 	},

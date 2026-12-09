@@ -27,9 +27,18 @@ BugController.name = "BugController"
 local bugs: { [Player]: Bug } = {}
 -- Durante la cinemática el bicho propio puede mostrarse como otra forma u ocultarse.
 local disguised: string? = nil
+-- Durante la entrada el bicho propio se mueve según la coreografía.
+local staged: (() -> (CFrame, number))? = nil
 
 local function shownForm(player: Player, character: Model): string
-	if player == Players.LocalPlayer and disguised then
+	local own = player == Players.LocalPlayer
+	-- El aspecto comprado tapa a la forma, pero el capullo igual lo esconde.
+	local skin = character:GetAttribute(CharacterConfig.skinAttribute)
+	if own and disguised == "hidden" then
+		return disguised
+	elseif type(skin) == "string" then
+		return skin
+	elseif own and disguised then
 		return disguised
 	end
 	local form = character:GetAttribute(CharacterConfig.formAttribute)
@@ -37,7 +46,7 @@ local function shownForm(player: Player, character: Model): string
 end
 
 local function create(player: Player, form: string): Bug
-	local pieces = Models.forForm(form)
+	local pieces = Models.pieces(form)
 	local rig = Rig.build(`Bug_{player.UserId}`, pieces)
 	return { rig = rig, form = form, scale = 1, phase = 0, punch = 0 }
 end
@@ -60,6 +69,15 @@ local function acquire(player: Player, form: string): Bug
 	return current
 end
 
+-- Con aspecto comprado crece igual: manda la forma real.
+local function realForm(character: Instance?, bug: Bug): string
+	if character and character:GetAttribute(CharacterConfig.skinAttribute) then
+		local form = character:GetAttribute(CharacterConfig.formAttribute)
+		return if type(form) == "string" then form else "larva"
+	end
+	return bug.form
+end
+
 -- Squash & stretch: rebote al caminar y pulso al comer.
 local function pose(bug: Bug, root: BasePart, dt: number, parts: { BasePart }, cframes: { CFrame })
 	local velocity = root.AssemblyLinearVelocity
@@ -69,14 +87,27 @@ local function pose(bug: Bug, root: BasePart, dt: number, parts: { BasePart }, c
 
 	local size = root.Parent and root.Parent:GetAttribute(CharacterConfig.sizeAttribute)
 	local total = if type(size) == "number" then size else 0
-	local target = Progression.bodyScale(total, bug.form :: any)
+	local target = Progression.bodyScale(total, realForm(root.Parent, bug) :: any)
 	bug.scale += (target - bug.scale) * math.min(dt * 6, 1)
 	Rig.setScale(bug.rig, bug.scale * (1 + math.sin(bug.punch * math.pi) * 0.18))
 
 	local bounce = math.abs(math.sin(bug.phase)) * math.min(speed / 18, 1) * 0.4 * bug.scale
 	local ground = CharacterConfig.hitboxSize.Y / 2 + CharacterConfig.hipHeight
 	local waddle = CFrame.Angles(0, 0, math.sin(bug.phase) * 0.07)
-	Rig.place(bug.rig, root.CFrame * CFrame.new(0, bounce - ground, 0) * waddle, parts, cframes)
+	local body = root.CFrame * CFrame.new(0, bounce - ground, 0) * waddle
+	local swing = math.sin(bug.phase) * math.min(speed / 12, 1)
+	Rig.place(bug.rig, body, parts, cframes, swing)
+end
+
+local function perform(
+	bug: Bug,
+	choreography: () -> (CFrame, number),
+	parts: { BasePart },
+	cframes: { CFrame }
+)
+	local place, factor = choreography()
+	Rig.setScale(bug.rig, bug.scale * factor)
+	Rig.place(bug.rig, place, parts, cframes)
 end
 
 local function render(dt: number)
@@ -87,10 +118,19 @@ local function render(dt: number)
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			local form = shownForm(player, character :: Model)
-			pose(acquire(player, form), root, dt, parts, cframes)
+			local bug = acquire(player, form)
+			if staged and player == Players.LocalPlayer then
+				perform(bug, staged, parts, cframes)
+			else
+				pose(bug, root, dt, parts, cframes)
+			end
 		end
 	end
 	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+function BugController.stage(choreography: (() -> (CFrame, number))?)
+	staged = choreography
 end
 
 function BugController.disguise(form: string?)

@@ -44,6 +44,21 @@ local function announce(parent: Instance, text: string)
 	task.delay(2.2, label.Destroy, label)
 end
 
+-- Cartel que late mientras el jefe está mareado.
+local function dashPrompt(parent: Instance): TextLabel
+	local label = outlined(parent, "DASH NOW!", 60)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.74)
+	label.Size = UDim2.fromOffset(420, 70)
+	label.TextColor3 = Theme.colors.honey
+	label.Visible = false
+	local scale = Instance.new("UIScale")
+	scale.Parent = label
+	local info = TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	TweenService:Create(scale, info, { Scale = 1.2 }):Play()
+	return label
+end
+
 function VitalsPanel.create(parent: Instance): VitalsPanel
 	local health = Bar.create(parent, UDim2.fromOffset(300, 28), Theme.colors.berry)
 	centred(health.frame, 120)
@@ -55,15 +70,18 @@ function VitalsPanel.create(parent: Instance): VitalsPanel
 	clock.AnchorPoint = Vector2.new(1, 0)
 	clock.Position = UDim2.new(1, -16, 0, 76)
 
+	local prompt = dashPrompt(parent)
 	local bossSeen = false
 
-	local function showBoss(fraction: number?)
-		boss.frame.Visible = fraction ~= nil
-		if fraction then
-			boss.set(fraction, "Wolf Spider")
+	local function showBoss(status: Payloads.BossStatus?)
+		boss.frame.Visible = status ~= nil
+		prompt.Visible = status ~= nil and status.mode == "stunned"
+		if status then
+			local left = status.maxHits - status.hits
+			boss.set(left / status.maxHits, `Wolf Spider  •  {left} hits left`)
 			if not bossSeen then
 				bossSeen = true
-				announce(parent, "The Wolf Spider is here!")
+				announce(parent, "Dodge it, then DASH into it!")
 			end
 		end
 	end
@@ -74,7 +92,7 @@ function VitalsPanel.create(parent: Instance): VitalsPanel
 		health.setOverlay(vitals.shield / vitals.maxHealth)
 		local seconds = math.floor(vitals.elapsed)
 		clock.Text = string.format("%d:%02d", seconds // 60, seconds % 60)
-		showBoss(vitals.bossHealth)
+		showBoss(vitals.boss)
 	end
 
 	local function setVisible(visible: boolean)
@@ -82,6 +100,7 @@ function VitalsPanel.create(parent: Instance): VitalsPanel
 		clock.Visible = visible
 		if not visible then
 			boss.frame.Visible = false
+			prompt.Visible = false
 			bossSeen = false
 		end
 	end

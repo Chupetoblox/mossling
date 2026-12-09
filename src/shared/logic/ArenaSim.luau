@@ -4,14 +4,15 @@
 
 local Biomes = require("../config/Biomes")
 local Run = require("../config/Run")
+local Store = require("../config/Store")
+local Species = require("../config/Species")
 local ArenaState = require("./ArenaState")
 local Behaviours = require("./Behaviours")
-local Combat = require("./Combat")
+local BossFight = require("./BossFight")
 local Director = require("./Director")
+local Feeding = require("./Feeding")
 local Health = require("./Health")
-local Leveling = require("./Leveling")
 local Metamorphosis = require("./Metamorphosis")
-local Progression = require("./Progression")
 
 type State = ArenaState.State
 type Events = ArenaState.Events
@@ -21,8 +22,6 @@ export type Input = {
 	x: number,
 	z: number,
 }
-
-local FOOD = ArenaState.foodKind
 
 local ArenaSim = {}
 
@@ -34,90 +33,80 @@ function ArenaSim.new(
 	local state = ArenaState.new(evolution)
 	local events = ArenaState.newEvents()
 	for _, distance in Run.starterFoodDistances do
-		ArenaState.add(state, events, FOOD, 0, -distance)
+		ArenaState.add(state, events, Species.byId.pollen.netId, 0, -distance)
 	end
-	while state.foodCount < biome.foodCount do
-		local x, z = Director.randomPoint(biome.arenaRadius * 0.9, random)
-		ArenaState.add(state, events, FOOD, x, z)
-	end
+	Director.populate(state, events, biome, random)
 	return state, events
 end
 
--- Con cartas, metamorfosis o la run terminada, la arena queda quieta.
+-- Con cartas, metamorfosis, el bicho caído o la run terminada, la arena queda quieta.
 function ArenaSim.isFrozen(state: State): boolean
-	return state.offer ~= nil or state.metamorphosis > 0 or state.outcome ~= nil
+	local waiting = state.offer ~= nil or state.metamorphosis > 0 or state.downed
+	return waiting or state.outcome ~= nil
 end
 
--- Distancia extra que puede dar un impulso; se recarga al ritmo de su cooldown.
-local function dashSlack(state: State, dt: number): number
-	if state.stats.dashCooldown <= 0 then
-		return 0
+-- Se levanta con la vida llena, a salvo un momento y sin enemigos encima.
+function ArenaSim.revive(state: State): (boolean, Events)
+	local events = ArenaState.newEvents()
+	if not state.downed then
+		return false, events
 	end
+	state.downed = false
+	state.health = state.maxHealth
+	state.invulnerable = Store.offer.invulnerableSeconds
+	local radius = Store.offer.clearRadius
+	for _, entity in state.entities do
+		local species = ArenaState.speciesOf(entity)
+		local dx, dz = entity.x - state.x, entity.z - state.z
+		local near = dx * dx + dz * dz <= radius * radius
+		if near and species.contactDamage > 0 and species.behaviour ~= "boss" then
+			ArenaState.remove(state, events, entity)
+		end
+	end
+	return true, events
+end
+
+-- No quiso (o no llegó a) revivir: la run termina.
+function ArenaSim.giveUp(state: State): boolean
+	if not state.downed then
+		return false
+	end
+	state.downed = false
+	state.outcome = "defeat"
+	return true
+end
+
+-- El cliente pide embestir; el server decide si ya puede y da un instante a salvo.
+function ArenaSim.dash(state: State): boolean
+	-- Tolerancia por la diferencia de reloj entre cliente y server.
+	if ArenaSim.isFrozen(state) or state.dashCooldown > 0.15 then
+		return false
+	end
+	state.dashCooldown = state.stats.dashCooldown
+	state.dashTime = Run.dash.seconds + Run.dash.graceSeconds
+	state.invulnerable = math.max(state.invulnerable, Run.dash.safeSeconds)
+	return true
+end
+
+local function tickDash(state: State, dt: number)
+	state.dashCooldown = math.max(state.dashCooldown - dt, 0)
+	state.dashTime = math.max(state.dashTime - dt, 0)
+	-- Distancia extra que puede dar un impulso; se recarga al ritmo de su cooldown.
 	local full = Run.dash.speed * Run.dash.seconds
-	local recharged = state.dashSlack + full * dt / state.stats.dashCooldown
-	return math.min(recharged, full)
+	state.dashSlack = math.min(state.dashSlack + full * dt / state.stats.dashCooldown, full)
 end
 
 -- El jugador "validado" avanza hacia donde dice estar, nunca más rápido de lo posible.
 local function trackPlayer(state: State, input: Input, dt: number)
 	local dx, dz = input.x - state.x, input.z - state.z
 	local distance = math.sqrt(dx * dx + dz * dz)
-	local reach = state.stats.walkSpeed * Run.speedTolerance * dt
-	state.dashSlack = dashSlack(state, dt)
+	local reach = Feeding.walkSpeed(state) * Run.speedTolerance * dt
 	local extra = math.clamp(distance - reach, 0, state.dashSlack)
 	state.dashSlack -= extra
 	reach += extra
 	local ratio = if distance > reach then reach / distance else 1
 	state.x += dx * ratio
 	state.z += dz * ratio
-end
-
--- Antenas: los bocados cercanos se deslizan hacia el bicho.
-local function attract(state: State, entity: ArenaState.Entity, dt: number)
-	local dx, dz = state.x - entity.x, state.z - entity.z
-	local distance = math.sqrt(dx * dx + dz * dz)
-	if distance > state.stats.magnetRadius or distance < 0.01 then
-		return
-	end
-	local step = math.min(Run.magnetPullSpeed * dt, distance) / distance
-	entity.x += dx * step
-	entity.z += dz * step
-	entity.moved = true
-end
-
-local function eat(state: State, events: Events, random: Random)
-	local reach = Run.eatRadius * Progression.bodyScale(state.size, state.formId)
-	for _, entity in state.entities do
-		if entity.kind == FOOD then
-			local dx, dz = entity.x - state.x, entity.z - state.z
-			if dx * dx + dz * dz <= reach * reach then
-				ArenaState.remove(state, events, entity, "eaten")
-				events.gained += entity.value
-				state.size += entity.value
-				Health.heal(state, Run.healPerFood)
-			end
-		end
-	end
-	if events.gained > 0 then
-		Leveling.grant(state, events.gained, random)
-	end
-end
-
-local function moveEntities(
-	state: State,
-	events: Events,
-	biome: Biomes.Biome,
-	dt: number,
-	random: Random
-)
-	Behaviours.step(state, events, biome.arenaRadius * 0.95, dt, random)
-	if state.stats.magnetRadius > 0 then
-		for _, entity in state.entities do
-			if entity.kind == FOOD then
-				attract(state, entity, dt)
-			end
-		end
-	end
 end
 
 function ArenaSim.step(
@@ -129,24 +118,22 @@ function ArenaSim.step(
 ): Events
 	local events = ArenaState.newEvents()
 	if state.metamorphosis > 0 then
-		Metamorphosis.tick(state, events, dt)
+		Metamorphosis.tick(state, events, dt, random)
 		return events
 	end
 	if ArenaSim.isFrozen(state) then
 		return events
 	end
 	state.elapsed += dt
+	tickDash(state, dt)
 	trackPlayer(state, input, dt)
 	Director.step(state, events, biome, dt, random)
-	moveEntities(state, events, biome, dt, random)
+	Behaviours.step(state, events, biome.arenaRadius * 0.95, dt, random)
 	Health.tick(state, dt)
+	BossFight.strike(state, events)
 	Health.contact(state, events)
-	if state.outcome then
-		return events
-	end
-	eat(state, events, random)
-	Combat.step(state, events, dt)
-	if not state.outcome then
+	if not state.outcome and not state.downed then
+		Feeding.step(state, events, dt)
 		Metamorphosis.begin(state, events)
 	end
 	return events

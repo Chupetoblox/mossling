@@ -24,6 +24,9 @@ local LAYERS: { { scatter: string, build: Builder } } = {
 	{ scatter = "dewDrops", build = Flora.dewDrop },
 }
 
+-- Lo que puede quedar en un claro sin tapar nada.
+local LOW_LAYERS = { clovers = true, dewDrops = true }
+
 local MeadowBuilder = {}
 
 local function scatterLayer(
@@ -32,7 +35,8 @@ local function scatterLayer(
 	heightAt: Ground.HeightAt,
 	area: Scenery.Scatter,
 	build: Builder,
-	random: Random
+	random: Random,
+	clearing: number
 )
 	for index = 1, area.count do
 		-- Sectores con ruido: reparto parejo sin verse en grilla.
@@ -40,7 +44,9 @@ local function scatterLayer(
 		local distance = random:NextNumber(area.minRadius, area.maxRadius)
 		local scale = random:NextNumber(area.minScale, area.maxScale)
 		local offset = Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
-		build(parent, heightAt(origin + offset), scale, random)
+		if distance >= clearing then
+			build(parent, heightAt(origin + offset), scale, random)
+		end
 	end
 end
 
@@ -76,16 +82,17 @@ local function pollenCloud(parent: Instance, origin: Vector3, radius: number)
 	volume.Parent = parent
 end
 
-function MeadowBuilder.build(origin: Vector3, playRadius: number): Model
+function MeadowBuilder.build(origin: Vector3, playRadius: number, clearing: number): Model
 	local random = Random.new(Scenery.seed)
 	local meadow = Instance.new("Model")
 	meadow.Name = "DaisyMeadow"
-	local heightAt = Ground.build(origin, playRadius, random)
+	local heightAt = Ground.build(origin, playRadius, clearing, random)
 	for _, layer in LAYERS do
 		local folder = Instance.new("Folder")
 		folder.Name = layer.scatter
 		local area = Scenery.scatter[layer.scatter]
-		scatterLayer(folder, origin, heightAt, area, layer.build, random)
+		local open = if LOW_LAYERS[layer.scatter] then 0 else clearing
+		scatterLayer(folder, origin, heightAt, area, layer.build, random, open)
 		folder.Parent = meadow
 	end
 	pollenCloud(meadow, origin, playRadius)

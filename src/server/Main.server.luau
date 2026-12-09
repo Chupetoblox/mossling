@@ -16,6 +16,9 @@ local modules: { Bootstrap.Module } = {
 	require(server.services.DataService) :: Bootstrap.Module,
 	require(server.services.ProfileSyncService) :: Bootstrap.Module,
 	require(server.services.EvolutionService) :: Bootstrap.Module,
+	require(server.services.TerrariumService) :: Bootstrap.Module,
+	require(server.services.StoreService) :: Bootstrap.Module,
+	require(server.services.SkinService) :: Bootstrap.Module,
 	require(server.services.RunSessionService) :: Bootstrap.Module,
 	require(server.services.CharacterService) :: Bootstrap.Module,
 }

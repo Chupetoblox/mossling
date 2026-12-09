@@ -1,17 +1,17 @@
 --!strict
 -- Estado de una arena y las operaciones sobre sus entidades.
 
-local Enemies = require("../config/Enemies")
 local Forms = require("../config/Forms")
 local Run = require("../config/Run")
+local Species = require("../config/Species")
 local Economy = require("./Economy")
 local MutationDraft = require("./MutationDraft")
 local Stats = require("./Stats")
 
 export type Random = () -> number
 
--- Momento de un enemigo que embiste.
-export type Mode = "move" | "windup" | "dash" | "rest"
+-- Momento de un bicho que ataca; "leap", "stunned" y "recoil" son del jefe.
+export type Mode = "move" | "windup" | "dash" | "rest" | "leap" | "stunned" | "recoil"
 
 -- Aviso de dónde va a caer un ataque.
 export type Telegraph = {
@@ -25,34 +25,39 @@ export type Outcome = "victory" | "defeat"
 
 export type Entity = {
 	id: number,
-	-- 0 = bocado; el resto coincide con Enemies.netId.
+	-- Coincide con Species.netId.
 	kind: number,
 	x: number,
 	z: number,
-	health: number,
-	-- Size que otorga al comerlo (bocados) o al soltarlo (enemigos).
-	value: number,
 	heading: number,
 	turnIn: number,
-	-- Un bocado que se movió (imán) también viaja en los snapshots.
+	-- Algo quieto que se movió (imán) también viaja en los snapshots.
 	moved: boolean,
-	maxHealth: number,
+	shiny: boolean,
 	mode: Mode,
 	timer: number,
+	-- Dónde va a caer el jefe.
+	targetX: number,
+	targetZ: number,
 }
 
 export type Removal = {
 	id: number,
+	-- "eaten": algo quieto; "defeated": un bicho.
 	reason: "eaten" | "defeated",
+}
+
+export type Boss = {
+	id: number,
+	hits: number,
+	leapsLeft: number,
+	summonTimer: number,
 }
 
 export type Events = {
 	spawned: { Entity },
 	removed: { Removal },
 	gained: number,
-	bitten: number?,
-	-- Enemigos alcanzados por proyectiles de polen.
-	shots: { number },
 	pulsed: boolean,
 	-- Empieza una metamorfosis hacia esta forma, o acaba de terminar.
 	evolving: Forms.FormId?,
@@ -61,29 +66,38 @@ export type Events = {
 	hurt: number,
 	telegraphs: { Telegraph },
 	bossSpawned: boolean,
+	-- El jefe cambió de momento o recibió un golpe.
+	bossChanged: boolean,
+	-- Cambió el multiplicador del combo (y con él la velocidad).
+	comboChanged: boolean,
 	finished: Outcome?,
+	-- Se quedó sin vida y puede revivir.
+	downed: boolean,
 }
 
 export type State = {
 	entities: { [number]: Entity },
-	foodCount: number,
-	enemyCount: number,
+	-- Cuántos hay de cada especie, por netId.
+	counts: { [number]: number },
 	nextId: number,
 	size: number,
+	-- Fracción de Size todavía no entregada.
+	sizeCarry: number,
 	-- Última posición del jugador que el server considera posible.
 	x: number,
 	z: number,
 	elapsed: number,
-	biteCooldown: number,
-	pollenCooldown: number,
+	combo: number,
+	comboTime: number,
 	pulseCooldown: number,
+	dashCooldown: number,
+	-- Segundos que la embestida actual sigue activa.
+	dashTime: number,
 	dashSlack: number,
-	foodBudget: number,
-	enemyBudget: number,
-	level: number,
-	xp: number,
-	pendingLevels: number,
+	pickupBudget: number,
+	critterBudget: number,
 	owned: { [string]: number },
+	pendingPicks: number,
 	offer: { MutationDraft.Choice }?,
 	offerSerial: number,
 	evolution: { [string]: number },
@@ -97,52 +111,53 @@ export type State = {
 	-- Segundos sin golpes que faltan para recargar el escudo.
 	shieldDelay: number,
 	invulnerable: number,
-	bossId: number?,
+	boss: Boss?,
 	bossSpawned: boolean,
-	summonTimer: number,
+	-- Segundos siendo la última forma.
+	finalFormTime: number,
 	outcome: Outcome?,
+	-- Se puede ofrecer un revivir en esta run (una sola vez).
+	canRevive: boolean,
+	downed: boolean,
 }
 
 local MAX_ID = 65535
 
 local ArenaState = {}
 
-ArenaState.foodKind = 0
-
-local enemiesByKind: { [number]: Enemies.Enemy } = {}
-for _, enemy in Enemies.byId do
-	enemiesByKind[enemy.netId] = enemy
+function ArenaState.speciesOf(entity: Entity): Species.Species
+	return Species.byNetId[entity.kind]
 end
 
-function ArenaState.enemyOf(entity: Entity): Enemies.Enemy?
-	return enemiesByKind[entity.kind]
+function ArenaState.countOf(state: State, speciesId: string): number
+	return state.counts[Species.byId[speciesId].netId] or 0
 end
 
 function ArenaState.new(evolution: { [string]: number }): State
 	local maxHealth = Run.baseHealth * Economy.statMultiplier(evolution, "maxHealth")
 	return {
 		entities = {},
-		foodCount = 0,
-		enemyCount = 0,
+		counts = {},
 		nextId = 0,
 		size = 0,
+		sizeCarry = 0,
 		x = 0,
 		z = 0,
 		elapsed = 0,
-		biteCooldown = 0,
-		pollenCooldown = 0,
+		combo = 0,
+		comboTime = 0,
 		pulseCooldown = 0,
+		dashCooldown = 0,
+		dashTime = 0,
 		dashSlack = 0,
-		foodBudget = 0,
-		enemyBudget = 0,
-		level = 1,
-		xp = 0,
-		pendingLevels = 0,
+		pickupBudget = 0,
+		critterBudget = 0,
 		owned = {},
+		pendingPicks = 0,
 		offer = nil,
 		offerSerial = 0,
 		evolution = evolution,
-		stats = Stats.resolve({}, 1, 1, evolution),
+		stats = Stats.resolve({}, 1, evolution),
 		formId = "larva",
 		metamorphosis = 0,
 		health = maxHealth,
@@ -150,10 +165,12 @@ function ArenaState.new(evolution: { [string]: number }): State
 		shield = 0,
 		shieldDelay = 0,
 		invulnerable = 0,
-		bossId = nil,
+		boss = nil,
 		bossSpawned = false,
-		summonTimer = 0,
+		finalFormTime = 0,
 		outcome = nil,
+		canRevive = false,
+		downed = false,
 	}
 end
 
@@ -162,12 +179,14 @@ function ArenaState.newEvents(): Events
 		spawned = {},
 		removed = {},
 		gained = 0,
-		shots = {},
 		pulsed = false,
 		evolved = false,
 		hurt = 0,
 		telegraphs = {},
 		bossSpawned = false,
+		bossChanged = false,
+		comboChanged = false,
+		downed = false,
 	}
 end
 
@@ -175,65 +194,31 @@ function ArenaState.add(state: State, events: Events, kind: number, x: number, z
 	repeat
 		state.nextId = state.nextId % MAX_ID + 1
 	until not state.entities[state.nextId]
-	local enemy = enemiesByKind[kind]
 	local entity = {
 		id = state.nextId,
 		kind = kind,
 		x = x,
 		z = z,
-		health = if enemy then enemy.health else 0,
-		value = if enemy then enemy.sizeReward else 1,
 		heading = 0,
 		turnIn = 0,
 		moved = false,
-		maxHealth = if enemy then enemy.health else 0,
+		shiny = false,
 		mode = "move" :: Mode,
 		timer = 0,
+		targetX = x,
+		targetZ = z,
 	}
 	state.entities[entity.id] = entity
-	if kind == ArenaState.foodKind then
-		state.foodCount += 1
-	else
-		state.enemyCount += 1
-	end
+	state.counts[kind] = (state.counts[kind] or 0) + 1
 	table.insert(events.spawned, entity)
 	return entity
 end
 
-function ArenaState.remove(
-	state: State,
-	events: Events,
-	entity: Entity,
-	reason: "eaten" | "defeated"
-)
+function ArenaState.remove(state: State, events: Events, entity: Entity)
 	state.entities[entity.id] = nil
-	if entity.kind == ArenaState.foodKind then
-		state.foodCount -= 1
-	else
-		state.enemyCount -= 1
-	end
-	table.insert(events.removed, { id = entity.id, reason = reason })
-end
-
--- Daño de cualquier fuente; al caer, el enemigo suelta su bocado. El jefe da la victoria.
-function ArenaState.damage(state: State, events: Events, entity: Entity, amount: number)
-	if not state.entities[entity.id] then
-		return
-	end
-	entity.health -= amount
-	if entity.health > 0 then
-		return
-	end
-	ArenaState.remove(state, events, entity, "defeated")
-	if entity.id == state.bossId then
-		state.bossId = nil
-		state.size += entity.value
-		events.gained += entity.value
-		state.outcome, events.finished = "victory", "victory"
-	elseif state.foodCount < Run.maxFood then
-		local morsel = ArenaState.add(state, events, ArenaState.foodKind, entity.x, entity.z)
-		morsel.value = entity.value
-	end
+	state.counts[entity.kind] -= 1
+	local still = ArenaState.speciesOf(entity).behaviour == "still"
+	table.insert(events.removed, { id = entity.id, reason = if still then "eaten" else "defeated" })
 end
 
 return ArenaState

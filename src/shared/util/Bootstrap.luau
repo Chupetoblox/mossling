@@ -3,7 +3,7 @@
 
 export type Module = {
 	name: string,
-	-- init: preparar estado y conexiones, sin yields.
+	-- init: preparar estado y conexiones. Solo la carga de assets puede esperar.
 	init: (() -> ())?,
 	-- start: lógica que puede depender de otros módulos ya inicializados.
 	start: (() -> ())?,
