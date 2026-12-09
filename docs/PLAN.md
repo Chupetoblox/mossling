@@ -15,7 +15,8 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 | 4 | Hordes and boss | Server data enemies, unreliable snapshots, pooled interpolated rendering, 3 behaviours, boss, phase scaling, performance budget | done |
 | 5 | Meta and terrarium | Run summary, DNA, 4-node permanent tree, terrarium slots, income and capped offline earnings, visible terraria | done |
 | 6 | Art, UI and feel | Golden-hour lighting preset, macro meadow, original bug models, mobile-first UI, audio | built; the mix still needs to be listened to |
-| 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | pending |
+| R | Eat-to-evolve redesign | Edible tiers per form, combo, dash on Space, dodge-and-ram boss, shorter runs (see below) | done |
+| 7 | Close | End-to-end verification, evidence for the user; push and PR only after approval | run verified; rejoin and evidence pending |
 
 ## Decisions
 
@@ -43,6 +44,22 @@ Each phase ends with a Studio playtest (clean Output, screenshots) and small com
 - Terrarium income is paid by the server every second; offline income is added once when the profile loads (half rate, up to 8 hours).
 - Each player's terrarium is replicated as player attributes and drawn by every client on rings around the hub.
 - Enemies are drawn without their own shadows and slightly smaller than their model; the far ones update every third frame.
+
+## Eat-to-evolve redesign
+
+Playing the slice felt slow and the boss died just by standing near it, so the run changed. Where this
+disagrees with the decisions above (auto attacks, XP levels, timed hordes), this section wins.
+
+- Each form eats a longer menu (`config/Species.luau`): larva pollen; ladybug adds grass, petals and aphids;
+  rhino beetle adds flowers, mushrooms and ants; mantis adds pebbles, wasps and spiderlings. Eating is
+  instant on contact. What is still too big hurts if it can; what is edible runs away.
+- Eating without stopping builds a combo that multiplies Size and speeds the bug up.
+- There is no XP: one 1-of-3 mutation card per transformation. Mutations are about eating and moving.
+- Dash is a base ability (Space, gamepad A or the on-screen button) through the Input Action System. Jumping
+  was removed, and with it every scenery collision, which would otherwise trap the bug.
+- The Wolf Spider marks where it will land, leaps and gets dizzy; only a dash on the dizzy spider hurts it.
+  Five hits, losing a leg each time, faster and with more leaps as it goes (`config/Boss.luau`).
+- The boss arrives 15 s after becoming a mantis, or at 5 minutes. The metamorphosis lasts 2.2 s.
 
 ## Setup status
 
@@ -106,6 +123,12 @@ Phone and Tablet UI, Never Trust the Client, Validating Remotes, Rate Limiting.
 
 - Phase 6: 67 specs. Studio playtest: every cue loads and fires (music per place, eating, defeats, level up,
   damage, boss, defeat, upgrade) and music lowers on the summary. Nobody has listened to the mix yet.
+
+- Redesign: 63 specs. Studio playtest with a steering bot at real values: ladybug at 0:15, mantis at 2:37,
+  victory at 3:12, never under 40 FPS with 274 entity models. A shortened build checked cards, boss prompt and
+  summary, and a simulated Galaxy A06 checked the boss screen. The simulated device did not register taps from
+  the tooling, so the touch button was verified with a mouse click. Nobody has played the boss by hand and
+  reported on it yet.
 
 ## Open items
 

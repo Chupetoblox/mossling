@@ -9,6 +9,8 @@ export type Piece = {
 	color: Color3,
 	material: Enum.Material?,
 	transparency: number?,
+	-- Piezas que se pueden ocultar juntas (las patas del jefe).
+	group: number?,
 }
 
 export type Rig = {
@@ -42,6 +44,23 @@ function Rig.setScale(rig: Rig, scale: number)
 	rig.scale = scale
 	for index, part in rig.parts do
 		part.Size = rig.pieces[index].size * scale
+	end
+end
+
+-- Mezcla los colores con otro tono; 0 los devuelve a los originales.
+function Rig.tint(rig: Rig, color: Color3, amount: number)
+	for index, part in rig.parts do
+		part.Color = rig.pieces[index].color:Lerp(color, amount)
+	end
+end
+
+-- Oculta los grupos hasta el número dado y muestra los demás.
+function Rig.hideGroups(rig: Rig, upTo: number)
+	for index, part in rig.parts do
+		local piece = rig.pieces[index]
+		if piece.group then
+			part.Transparency = if piece.group <= upTo then 1 else piece.transparency or 0
+		end
 	end
 end
 

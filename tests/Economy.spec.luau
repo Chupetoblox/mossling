@@ -46,7 +46,7 @@ return {
 	["run reward includes form and victory bonuses"] = function()
 		local lost = Economy.runReward({ maxSize = 100, formId = "larva", victory = false })
 		local won = Economy.runReward({ maxSize = 100, formId = "ladybug", victory = true })
-		harness.equal(lost, 100 * Balance.runReward.dnaPerSize)
+		harness.equal(lost, math.floor(100 * Balance.runReward.dnaPerSize))
 		harness.truthy(won > lost + Balance.runReward.victoryBonus)
 	end,
 	["terrarium only counts the available slots"] = function()

@@ -34,8 +34,7 @@ function Flora.daisy(parent: Instance, base: Vector3, scale: number, random: Ran
 	local middle = base + Vector3.new(0, height * 0.55, 0) + lean * 0.35
 	local top = base + Vector3.new(0, height, 0) + lean
 
-	local stem = Props.rod(parent, base, middle, 1.5 * scale, palette.stem)
-	stem.CanCollide = true
+	Props.rod(parent, base, middle, 1.5 * scale, palette.stem)
 	Props.rod(parent, middle, top, 1.25 * scale, palette.stem)
 
 	for side = -1, 1, 2 do
@@ -112,8 +111,7 @@ end
 function Flora.mushroom(parent: Instance, base: Vector3, scale: number, random: Random)
 	local height = random:NextNumber(4, 7) * scale
 	local top = base + Vector3.new(0, height, 0)
-	local stem = Props.rod(parent, base, top, 2.2 * scale, palette.mushroomStem)
-	stem.CanCollide = true
+	Props.rod(parent, base, top, 2.2 * scale, palette.mushroomStem)
 	local capSize = Vector3.new(8, 4.6, 8) * scale
 	Props.ellipsoid(parent, capSize, CFrame.new(top), palette.mushroomCap)
 	for index = 1, 5 do
@@ -128,8 +126,7 @@ function Flora.pebble(parent: Instance, base: Vector3, scale: number, random: Ra
 	local size = Vector3.new(random:NextNumber(1.6, 3), random:NextNumber(0.9, 1.6), 2.2) * scale
 	local turn = CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
 	local cframe = CFrame.new(base + Vector3.new(0, size.Y * 0.25, 0)) * turn
-	local pebble = Props.ellipsoid(parent, size, cframe, pick(random, palette.pebbles))
-	pebble.CanCollide = scale > 1.6
+	Props.ellipsoid(parent, size, cframe, pick(random, palette.pebbles))
 end
 
 function Flora.dewDrop(parent: Instance, base: Vector3, scale: number, _random: Random)

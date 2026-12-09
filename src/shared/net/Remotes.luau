@@ -33,6 +33,7 @@ Remotes.startRun = toServer("StartRun", 2, 0.5)
 Remotes.arenaReady = toServer("ArenaReady", 2, 0.5)
 Remotes.leaveRun = toServer("LeaveRun", 2, 0.5)
 Remotes.chooseMutation = toServer("ChooseMutation", 4, 3)
+Remotes.dash = toServer("Dash", 4, 2)
 
 -- Server -> cliente.
 Remotes.profileUpdated = toClient("ProfileUpdated")
@@ -58,6 +59,7 @@ Remotes.all = {
 	Remotes.arenaReady,
 	Remotes.leaveRun,
 	Remotes.chooseMutation,
+	Remotes.dash,
 	Remotes.profileUpdated,
 	Remotes.runState,
 	Remotes.runProgress,

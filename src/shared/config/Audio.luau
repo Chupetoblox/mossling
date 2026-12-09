@@ -47,6 +47,9 @@ Audio.levelUp = { assetId = 9125635650, volume = 0.45, speed = 1.6 } :: Cue
 Audio.upgrade = { assetId = 9125635650, volume = 0.5, speed = 1.3 } :: Cue
 Audio.cocoon = { assetId = 9125635005, volume = 0.6, speed = 0.9 } :: Cue
 Audio.reveal = { assetId = 9125635650, volume = 0.9, speed = 1.15 } :: Cue
+-- Embestida y golpe al jefe: el mismo soplido, agudo y grave.
+Audio.dash = { assetId = 9114809416, volume = 0.7, speed = 2.3, jitter = 0.1 } :: Cue
+Audio.bossHit = { assetId = 9114809416, volume = 1.8, speed = 0.7 } :: Cue
 -- Remates de APM: aparición del jefe, victoria y derrota.
 Audio.boss = { assetId = 9042321568, volume = 0.7, speed = 0.9 } :: Cue
 Audio.victory = { assetId = 1841324037, volume = 0.5, speed = 1 } :: Cue

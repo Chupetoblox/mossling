@@ -37,7 +37,7 @@ return {
 		harness.equal(#entries, Balance.terrarium.slots)
 	end,
 	["the highest mutation names the variant"] = function()
-		harness.equal(Terrarium.dominantMutation({ mandibles = 1, venom = 3 }), "venom")
+		harness.equal(Terrarium.dominantMutation({ mandibles = 1, nectar = 3 }), "nectar")
 		harness.equal(Terrarium.dominantMutation({}), nil)
 	end,
 	["offline DNA is collected once"] = function()

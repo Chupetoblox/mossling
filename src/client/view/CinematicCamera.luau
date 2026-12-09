@@ -5,7 +5,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BINDING = "CinematicCamera"
-local BLEND_SECONDS = 0.7
+local BLEND_SECONDS = 0.35
 
 local CinematicCamera = {}
 

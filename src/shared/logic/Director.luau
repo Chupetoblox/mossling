@@ -1,10 +1,13 @@
 --!strict
--- Decide qué aparece y cuándo: bocados, fases de horda y el jefe.
+-- Decide qué aparece y cuándo: lo quieto, los bichos de cada etapa y el jefe.
 
 local Biomes = require("../config/Biomes")
-local Enemies = require("../config/Enemies")
+local Boss = require("../config/Boss")
+local Forms = require("../config/Forms")
 local Run = require("../config/Run")
+local Species = require("../config/Species")
 local ArenaState = require("./ArenaState")
+local Progression = require("./Progression")
 
 type State = ArenaState.State
 type Events = ArenaState.Events
@@ -19,33 +22,30 @@ function Director.randomPoint(radius: number, random: Random): (number, number)
 	return math.cos(angle) * distance, math.sin(angle) * distance
 end
 
-function Director.phaseAt(biome: Biomes.Biome, elapsed: number): Biomes.Phase
-	local result = biome.phases[1]
-	for _, phase in biome.phases do
-		if elapsed >= phase.startsAt then
-			result = phase
-		end
+function Director.critters(state: State, biome: Biomes.Biome): Biomes.Population
+	if state.bossSpawned then
+		return biome.bossCritters
 	end
-	return result
+	return biome.stages[Progression.tier(state.formId)]
 end
 
-local function pickEnemy(phase: Biomes.Phase, random: Random): Enemies.Enemy
-	-- Orden fijo para que el mismo azar elija siempre lo mismo.
+-- La especie a la que más le falta para llegar a su cupo.
+local function mostMissing(state: State, population: Biomes.Population): Species.Species?
 	local ids = {}
-	local total = 0
-	for id, weight in phase.weights do
+	for id in population do
 		table.insert(ids, id)
-		total += weight
 	end
+	-- Orden fijo para que el mismo estado elija siempre lo mismo.
 	table.sort(ids)
-	local roll = random() * total
+	local best: Species.Species? = nil
+	local missing = 0
 	for _, id in ids do
-		roll -= phase.weights[id]
-		if roll < 0 then
-			return Enemies.byId[id]
+		local share = 1 - ArenaState.countOf(state, id) / population[id]
+		if share > missing then
+			best, missing = Species.byId[id], share
 		end
 	end
-	return Enemies.byId[ids[#ids]]
+	return best
 end
 
 -- Cerca del jugador pero fuera de su alcance, siempre dentro de la arena.
@@ -61,24 +61,52 @@ local function ringPoint(state: State, radius: number, random: Random): (number,
 	return x, z
 end
 
-local function spawnEnemy(state: State, events: Events, biome: Biomes.Biome, random: Random)
-	local phase = Director.phaseAt(biome, state.elapsed)
-	local enemy = pickEnemy(phase, random)
+local function spawn(
+	state: State,
+	events: Events,
+	biome: Biomes.Biome,
+	species: Species.Species,
+	random: Random
+)
 	local radius = biome.arenaRadius * 0.92
 	local x, z
-	if enemy.behaviour == "wander" then
-		x, z = Director.randomPoint(radius, random)
-		local dx, dz = x - state.x, z - state.z
-		if dx * dx + dz * dz < Run.enemySpawnRing.min ^ 2 then
-			return
-		end
-	else
+	if species.contactDamage > 0 then
 		x, z = ringPoint(state, radius, random)
+	else
+		x, z = Director.randomPoint(radius, random)
 	end
-	local entity = ArenaState.add(state, events, enemy.netId, x, z)
-	entity.health = enemy.health * phase.healthMultiplier
-	entity.maxHealth = entity.health
-	state.enemyBudget -= 1
+	ArenaState.add(state, events, species.netId, x, z)
+end
+
+-- Repone de a uno mientras haya presupuesto y cupo.
+local function refill(
+	state: State,
+	events: Events,
+	biome: Biomes.Biome,
+	population: Biomes.Population,
+	budget: number,
+	random: Random
+): number
+	while budget >= 1 do
+		local species = mostMissing(state, population)
+		if not species then
+			return 1
+		end
+		spawn(state, events, biome, species, random)
+		budget -= 1
+	end
+	return budget
+end
+
+-- Al empezar la arena ya está llena.
+function Director.populate(state: State, events: Events, biome: Biomes.Biome, random: Random)
+	for _, population in { biome.pickups, Director.critters(state, biome) } do
+		local species = mostMissing(state, population)
+		while species do
+			spawn(state, events, biome, species, random)
+			species = mostMissing(state, population)
+		end
+	end
 end
 
 -- El jefe entra desde el lado del centro para que se lo vea venir.
@@ -89,27 +117,18 @@ local function spawnBoss(state: State, events: Events, biome: Biomes.Biome)
 	local boss = ArenaState.add(
 		state,
 		events,
-		Enemies.byId[biome.bossId].netId,
+		Species.byId[biome.bossId].netId,
 		state.x + dx * Run.bossSpawnDistance,
 		state.z + dz * Run.bossSpawnDistance
 	)
-	state.bossId = boss.id
+	boss.timer = Boss.chaseSeconds
+	state.boss = { id = boss.id, hits = 0, leapsLeft = 1, summonTimer = 0 }
 	state.bossSpawned, events.bossSpawned = true, true
 end
 
-local function spawnFood(
-	state: State,
-	events: Events,
-	biome: Biomes.Biome,
-	dt: number,
-	random: Random
-)
-	state.foodBudget = math.min(state.foodBudget + Run.foodPerSecond * dt, 1)
-	if state.foodBudget >= 1 and state.foodCount < biome.foodCount then
-		local x, z = Director.randomPoint(biome.arenaRadius * 0.9, random)
-		ArenaState.add(state, events, ArenaState.foodKind, x, z)
-		state.foodBudget -= 1
-	end
+local function bossIsDue(state: State, biome: Biomes.Biome): boolean
+	return not state.bossSpawned
+		and (state.finalFormTime >= biome.bossDelay or state.elapsed >= biome.bossAt)
 end
 
 function Director.step(
@@ -119,18 +138,17 @@ function Director.step(
 	dt: number,
 	random: Random
 )
-	spawnFood(state, events, biome, dt, random)
-	if not state.bossSpawned and state.elapsed >= biome.bossAt then
+	if Progression.tier(state.formId) == #Forms.ordered then
+		state.finalFormTime += dt
+	end
+	if bossIsDue(state, biome) then
 		spawnBoss(state, events, biome)
 	end
-	local phase = Director.phaseAt(biome, state.elapsed)
-	local cap = if state.bossSpawned
-		then math.min(phase.maxAlive, Run.bossPhaseMaxAlive)
-		else phase.maxAlive
-	state.enemyBudget = math.min(state.enemyBudget + phase.spawnPerSecond * dt, 1)
-	if state.enemyBudget >= 1 and state.enemyCount < cap then
-		spawnEnemy(state, events, biome, random)
-	end
+	local pickups = math.min(state.pickupBudget + Run.pickupsPerSecond * dt, 2)
+	state.pickupBudget = refill(state, events, biome, biome.pickups, pickups, random)
+	local critters = math.min(state.critterBudget + Run.crittersPerSecond * dt, 2)
+	local population = Director.critters(state, biome)
+	state.critterBudget = refill(state, events, biome, population, critters, random)
 end
 
 return Director

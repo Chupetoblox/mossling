@@ -1,17 +1,20 @@
 --!strict
--- Alas: impulso (botón, Q o Shift) y planeo manteniendo el salto.
+-- Embestida: barra espaciadora, botón A del mando o el botón en pantalla.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Audio = require(Shared.config.Audio)
 local Run = require(Shared.config.Run)
 local Payloads = require(Shared.net.Payloads)
 local Screen = require(script.Parent.Parent.ui.Screen)
 local Theme = require(script.Parent.Parent.ui.Theme)
 local Widgets = require(script.Parent.Parent.ui.Widgets)
+local Effects = require(script.Parent.Parent.view.Effects)
+local Sounds = require(script.Parent.Parent.view.Sounds)
+local LevelUpController = require(script.Parent.LevelUpController)
 local MetamorphosisController = require(script.Parent.MetamorphosisController)
 local ResultController = require(script.Parent.ResultController)
 local RunController = require(script.Parent.RunController)
@@ -21,8 +24,7 @@ local AbilityController = {}
 AbilityController.name = "AbilityController"
 
 local player = Players.LocalPlayer
-local dashCooldown = 0
-local glideFallSpeed = 0
+local cooldown = Run.dash.cooldownSeconds
 local readyAt = 0
 local button: TextButton? = nil
 local screen: ScreenGui? = nil
@@ -37,19 +39,7 @@ local function body(): (Humanoid?, BasePart?)
 	return humanoid, root
 end
 
-local function dash()
-	local humanoid, root = body()
-	if dashCooldown <= 0 or os.clock() < readyAt or not humanoid or not root then
-		return
-	end
-	-- Sin movimiento no hay impulso (por ejemplo, durante la pausa de cartas).
-	if humanoid.WalkSpeed <= 0 then
-		return
-	end
-	readyAt = os.clock() + dashCooldown
-	local direction = if humanoid.MoveDirection.Magnitude > 0.1
-		then humanoid.MoveDirection
-		else root.CFrame.LookVector
+local function push(root: BasePart, direction: Vector3)
 	local mover = Instance.new("LinearVelocity")
 	local attachment = Instance.new("Attachment")
 	attachment.Parent = root
@@ -66,39 +56,82 @@ local function dash()
 	end)
 end
 
-local function glide()
+local function dash()
 	local humanoid, root = body()
-	if glideFallSpeed <= 0 or not humanoid or not root or not humanoid.Jump then
+	local active = RunController.get().status == "active"
+	if not active or os.clock() < readyAt or not humanoid or not root then
 		return
 	end
-	local velocity = root.AssemblyLinearVelocity
-	if velocity.Y < -glideFallSpeed then
-		root.AssemblyLinearVelocity = Vector3.new(velocity.X, -glideFallSpeed, velocity.Z)
+	-- Sin movimiento no hay impulso (por ejemplo, durante la pausa de cartas).
+	if humanoid.WalkSpeed <= 0 then
+		return
 	end
+	readyAt = os.clock() + cooldown
+	local direction = if humanoid.MoveDirection.Magnitude > 0.1
+		then humanoid.MoveDirection
+		else root.CFrame.LookVector
+	push(root, direction)
+	RunController.requestDash()
+	Effects.munch(root.Position)
+	Sounds.play(Audio.dash)
 end
 
 local function refreshButton()
 	local target = button
 	if target then
-		target.Visible = dashCooldown > 0 and RunController.get().status == "active"
+		target.Visible = RunController.get().status == "active"
 		target.BackgroundTransparency = if os.clock() < readyAt then 0.6 else 0
 	end
 end
 
-local function apply(build: Payloads.RunBuild)
-	dashCooldown = build.dashCooldown
-	glideFallSpeed = build.glideFallSpeed
+local function createButton(): TextButton
+	local gui = Screen.create("Abilities", 2)
+	screen = gui
+	local size = UDim2.fromOffset(120, 120)
+	-- El clic llega por la acción de entrada, no por este botón.
+	local created = Widgets.button(gui, "Dash", size, Theme.colors.leaf, function() end)
+	created.AnchorPoint = Vector2.new(1, 1)
+	created.Position = UDim2.new(1, -40, 1, -40)
+	created.Visible = false
+	return created
+end
+
+local function bind(action: InputAction, properties: { [string]: any })
+	local binding = Instance.new("InputBinding")
+	for name, value in properties do
+		(binding :: any)[name] = value
+	end
+	binding.Parent = action
+end
+
+local function createInput(touchButton: GuiButton)
+	local context = Instance.new("InputContext")
+	context.Name = "DashInput"
+	local action = Instance.new("InputAction")
+	action.Name = "Dash"
+	action.Parent = context
+	bind(action, { KeyCode = Enum.KeyCode.Space })
+	bind(action, { KeyCode = Enum.KeyCode.ButtonA })
+	bind(action, { UIButton = touchButton })
+	action.Pressed:Connect(dash)
+	context.Parent = player:WaitForChild("PlayerGui")
 end
 
 function AbilityController.init()
-	RunController.buildChanged.connect(apply)
-	-- El botón se esconde durante la cinemática y en el resumen.
-	local cinematic, result = false, false
+	RunController.buildChanged.connect(function(build: Payloads.RunBuild)
+		cooldown = build.dashCooldown
+	end)
+	-- El botón se esconde con las cartas, la cinemática y el resumen.
+	local cards, cinematic, result = false, false, false
 	local function refreshScreen()
 		if screen then
-			screen.Enabled = not cinematic and not result
+			screen.Enabled = not cards and not cinematic and not result
 		end
 	end
+	LevelUpController.openChanged.connect(function(open)
+		cards = open
+		refreshScreen()
+	end)
 	MetamorphosisController.playingChanged.connect(function(playing)
 		cinematic = playing
 		refreshScreen()
@@ -109,32 +142,16 @@ function AbilityController.init()
 	end)
 	RunController.stateChanged.connect(function(state)
 		if state.status ~= "active" then
-			dashCooldown, glideFallSpeed, readyAt = 0, 0, 0
+			cooldown, readyAt = Run.dash.cooldownSeconds, 0
 		end
 	end)
 end
 
 function AbilityController.start()
-	local gui = Screen.create("Abilities", 2)
-	screen = gui
-	local size = UDim2.fromOffset(110, 110)
-	local created = Widgets.button(gui, "Dash", size, Theme.colors.leaf, dash)
-	-- Encima del botón de salto táctil.
-	created.AnchorPoint = Vector2.new(1, 1)
-	created.Position = UDim2.new(1, -40, 1, -200)
-	created.Visible = false
+	local created = createButton()
 	button = created
-
-	UserInputService.InputBegan:Connect(function(input, processed)
-		local key = input.KeyCode
-		if not processed and (key == Enum.KeyCode.Q or key == Enum.KeyCode.LeftShift) then
-			dash()
-		end
-	end)
-	RunService.Heartbeat:Connect(function()
-		glide()
-		refreshButton()
-	end)
+	createInput(created)
+	RunService.Heartbeat:Connect(refreshButton)
 end
 
 return AbilityController

@@ -1,23 +1,22 @@
 --!strict
--- Biomas y fases de horda de la run.
+-- Biomas: qué hay en la arena en cada etapa del bicho y cuándo llega el jefe.
 
-export type Phase = {
-	startsAt: number,
-	spawnPerSecond: number,
-	maxAlive: number,
-	healthMultiplier: number,
-	-- Peso relativo de cada enemigo en el spawn.
-	weights: { [string]: number },
-}
+export type Population = { [string]: number }
 
 export type Biome = {
 	id: string,
 	displayName: string,
 	arenaRadius: number,
-	foodCount: number,
+	-- Lo quieto está desde el principio: se ve lo que se podrá comer después.
+	pickups: Population,
+	-- Bichos en la arena según el tier del jugador.
+	stages: { Population },
+	bossCritters: Population,
 	bossId: string,
+	-- El jefe llega estos segundos después de ser la última forma...
+	bossDelay: number,
+	-- ...o a esta altura de la run aunque no se haya llegado.
 	bossAt: number,
-	phases: { Phase },
 }
 
 local Biomes = {}
@@ -26,40 +25,25 @@ Biomes.byId = {
 	daisyMeadow = {
 		id = "daisyMeadow",
 		displayName = "Daisy Meadow",
-		arenaRadius = 140,
-		foodCount = 60,
-		bossId = "wolfSpider",
-		bossAt = 315,
-		phases = {
-			{
-				startsAt = 0,
-				spawnPerSecond = 1.2,
-				maxAlive = 25,
-				healthMultiplier = 1,
-				weights = { aphid = 1 },
-			},
-			{
-				startsAt = 60,
-				spawnPerSecond = 2,
-				maxAlive = 45,
-				healthMultiplier = 1.1,
-				weights = { aphid = 6, soldierAnt = 4 },
-			},
-			{
-				startsAt = 150,
-				spawnPerSecond = 3,
-				maxAlive = 75,
-				healthMultiplier = 1.35,
-				weights = { aphid = 3, soldierAnt = 5, wasp = 2 },
-			},
-			{
-				startsAt = 240,
-				spawnPerSecond = 4.5,
-				maxAlive = 120,
-				healthMultiplier = 1.7,
-				weights = { aphid = 2, soldierAnt = 5, wasp = 3 },
-			},
+		arenaRadius = 110,
+		pickups = {
+			pollen = 120,
+			grass = 28,
+			petal = 24,
+			flower = 16,
+			mushroom = 14,
+			pebble = 14,
 		},
+		stages = {
+			{ aphid = 12, soldierAnt = 2 },
+			{ aphid = 24, soldierAnt = 7, wasp = 2 },
+			{ aphid = 10, soldierAnt = 24, wasp = 5 },
+			{ soldierAnt = 14, wasp = 12, spiderling = 14 },
+		},
+		bossCritters = { aphid = 6 },
+		bossId = "wolfSpider",
+		bossDelay = 15,
+		bossAt = 300,
 	},
 } :: { [string]: Biome }
 

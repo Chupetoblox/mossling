@@ -8,19 +8,13 @@ local Economy = require("./Economy")
 -- 0 en una habilidad significa que todavía no se tiene.
 export type Stats = {
 	walkSpeed: number,
-	biteDamage: number,
-	xpGain: number,
+	sizeGain: number,
+	reachMultiplier: number,
 	magnetRadius: number,
-	venomDps: number,
-	venomRadius: number,
-	pollenDamage: number,
-	pollenCooldown: number,
-	pollenCount: number,
-	pulseDamage: number,
-	pulseCooldown: number,
+	comboWindow: number,
 	pulseRadius: number,
+	pulseCooldown: number,
 	dashCooldown: number,
-	glideFallSpeed: number,
 	shield: number,
 	shieldRecharge: number,
 }
@@ -36,37 +30,33 @@ local function levelValues(owned: { [string]: number }, id: string): Mutations.M
 	return nil
 end
 
-local function applyAttacks(stats: Stats, owned: { [string]: number })
-	local venom = levelValues(owned, "venom")
-	if venom then
-		stats.venomDps, stats.venomRadius = venom.damagePerSecond, venom.radius
-	end
-	local pollen = levelValues(owned, "pollenShot")
-	if pollen then
-		stats.pollenDamage = pollen.damage
-		stats.pollenCooldown = pollen.cooldownSeconds
-		stats.pollenCount = pollen.projectiles
-	end
-	local pulse = levelValues(owned, "fireflyPulse")
-	if pulse then
-		stats.pulseDamage = pulse.damage
-		stats.pulseCooldown = pulse.cooldownSeconds
-		stats.pulseRadius = pulse.radius
-	end
-end
-
-local function applyBody(stats: Stats, owned: { [string]: number })
-	local mandibles = levelValues(owned, "mandibles")
-	if mandibles then
-		stats.biteDamage *= mandibles.damageMultiplier
-	end
-	local legs = levelValues(owned, "extraLegs")
-	if legs then
-		stats.walkSpeed *= legs.speedMultiplier
+local function applyEating(stats: Stats, owned: { [string]: number })
+	local mouth = levelValues(owned, "mandibles")
+	if mouth then
+		stats.reachMultiplier = mouth.reachMultiplier
 	end
 	local antennae = levelValues(owned, "antennae")
 	if antennae then
 		stats.magnetRadius = antennae.magnetRadius
+	end
+	local nectar = levelValues(owned, "nectar")
+	if nectar then
+		stats.sizeGain *= nectar.sizeMultiplier
+	end
+	local rhythm = levelValues(owned, "rhythm")
+	if rhythm then
+		stats.comboWindow += rhythm.comboBonusSeconds
+	end
+	local pulse = levelValues(owned, "fireflyPulse")
+	if pulse then
+		stats.pulseRadius, stats.pulseCooldown = pulse.radius, pulse.cooldownSeconds
+	end
+end
+
+local function applyBody(stats: Stats, owned: { [string]: number })
+	local legs = levelValues(owned, "extraLegs")
+	if legs then
+		stats.walkSpeed *= legs.speedMultiplier
 	end
 	local shell = levelValues(owned, "shell")
 	if shell then
@@ -74,8 +64,7 @@ local function applyBody(stats: Stats, owned: { [string]: number })
 	end
 	local wings = levelValues(owned, "wings")
 	if wings then
-		stats.dashCooldown = wings.dashCooldownSeconds
-		stats.glideFallSpeed = wings.glideFallSpeed
+		stats.dashCooldown *= wings.dashMultiplier
 	end
 end
 
@@ -94,30 +83,23 @@ end
 
 function Stats.resolve(
 	owned: { [string]: number },
-	formDamage: number,
 	formSpeed: number,
 	evolution: { [string]: number }
 ): Stats
 	local stats: Stats = {
 		walkSpeed = Run.baseWalkSpeed * formSpeed * Economy.statMultiplier(evolution, "moveSpeed"),
-		biteDamage = Run.bite.damage * formDamage,
-		xpGain = Economy.statMultiplier(evolution, "xpGain"),
-		magnetRadius = 0,
-		venomDps = 0,
-		venomRadius = 0,
-		pollenDamage = 0,
-		pollenCooldown = 0,
-		pollenCount = 0,
-		pulseDamage = 0,
-		pulseCooldown = 0,
+		sizeGain = Economy.statMultiplier(evolution, "sizeGain"),
+		reachMultiplier = 1,
+		magnetRadius = Run.baseMagnetRadius,
+		comboWindow = Run.combo.windowSeconds,
 		pulseRadius = 0,
-		dashCooldown = 0,
-		glideFallSpeed = 0,
+		pulseCooldown = 0,
+		dashCooldown = Run.dash.cooldownSeconds,
 		shield = 0,
 		shieldRecharge = 0,
 	}
 	applyBody(stats, owned)
-	applyAttacks(stats, owned)
+	applyEating(stats, owned)
 	applySynergies(stats, owned)
 	return stats
 end

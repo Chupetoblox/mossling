@@ -19,6 +19,7 @@ local AudioController = {}
 AudioController.name = "AudioController"
 
 local bossAnnounced = false
+local bossHits = 0
 local boughtLevels: number? = nil
 
 local function onState(state: Payloads.RunState)
@@ -26,6 +27,7 @@ local function onState(state: Payloads.RunState)
 		return
 	end
 	bossAnnounced = false
+	bossHits = 0
 	Sounds.duck(false)
 	Sounds.music(if state.status == "active" then Audio.runMusic else Audio.hubMusic)
 end
@@ -34,9 +36,14 @@ local function onVitals(vitals: Payloads.RunVitals)
 	if vitals.hurt then
 		Sounds.play(Audio.hurt)
 	end
-	if vitals.bossHealth and not bossAnnounced then
+	local boss = vitals.boss
+	if boss and not bossAnnounced then
 		bossAnnounced = true
 		Sounds.play(Audio.boss)
+	end
+	if boss and boss.hits > bossHits then
+		bossHits = boss.hits
+		Sounds.play(Audio.bossHit)
 	end
 end
 
@@ -74,7 +81,16 @@ function AudioController.init()
 end
 
 function AudioController.start()
-	Sounds.preload({ Audio.eat, Audio.poof, Audio.hurt, Audio.levelUp, Audio.cocoon, Audio.reveal })
+	Sounds.preload({
+		Audio.eat,
+		Audio.poof,
+		Audio.hurt,
+		Audio.levelUp,
+		Audio.cocoon,
+		Audio.reveal,
+		Audio.dash,
+		Audio.bossHit,
+	})
 	onState(RunController.get())
 end
 

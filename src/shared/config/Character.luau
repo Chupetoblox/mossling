@@ -5,7 +5,6 @@ local Character = {}
 
 Character.hitboxSize = Vector3.new(2.4, 2.4, 2.4)
 Character.hipHeight = 0.4
-Character.jumpPower = 58
 Character.respawnSeconds = 2
 -- Atributo del personaje con el Size actual (lo escribe solo el server).
 Character.sizeAttribute = "BugSize"

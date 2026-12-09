@@ -2,19 +2,23 @@
 -- Dibuja bocados y enemigos de la arena con pooling e interpolación.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Enemies = require(Shared.config.Enemies)
+local CharacterConfig = require(Shared.config.Character)
 local Run = require(Shared.config.Run)
-local ArenaState = require(Shared.logic.ArenaState)
+local Species = require(Shared.config.Species)
+local Progression = require(Shared.logic.Progression)
 local Snapshot = require(Shared.logic.Snapshot)
 local Signal = require(Shared.util.Signal)
 local Payloads = require(Shared.net.Payloads)
 local Remotes = require(Shared.net.Remotes)
 local ClientNet = require(script.Parent.Parent.net.ClientNet)
+local BossView = require(script.Parent.Parent.view.BossView)
 local Effects = require(script.Parent.Parent.view.Effects)
 local Models = require(script.Parent.Parent.view.Models)
+local Props = require(script.Parent.Parent.world.Props)
 local Rig = require(script.Parent.Parent.view.Rig)
 local RunController = require(script.Parent.RunController)
 
@@ -25,25 +29,28 @@ type View = {
 	to: Vector3,
 	progress: number,
 	heading: CFrame,
-	hit: number,
+	-- Aro en el piso que marca lo que se puede comer.
+	ring: Part?,
+	-- Algo quieto solo se vuelve a dibujar cuando cambió.
+	dirty: boolean,
 }
 
-local MODEL_BY_KIND: { [number]: () -> { Rig.Piece } } = {
-	[ArenaState.foodKind] = Models.morsel,
-	[Enemies.byId.aphid.netId] = Models.aphid,
-	[Enemies.byId.soldierAnt.netId] = Models.soldierAnt,
-	[Enemies.byId.wasp.netId] = Models.wasp,
-	[Enemies.byId.wolfSpider.netId] = Models.wolfSpider,
-}
 -- Un poco más que el intervalo entre snapshots para absorber la variación de red.
 local INTERPOLATION_SECONDS = 1.25 / Run.snapshotRate
+-- Los bichos se dibujan algo más chicos que su modelo para no tapar al jugador.
+local CRITTER_SCALE = 0.75
+-- El jefe tiene que verse gigante incluso al lado de la mantis.
+local BOSS_SCALE = 1.6
 -- Más allá de esta distancia a la cámara se actualiza un cuadro de cada tres.
--- Los enemigos se dibujan algo más chicos que su modelo para no tapar al jugador.
-local ENEMY_SCALE = 0.75
 local NEAR_DISTANCE = 80
 local FAR_STRIDE = 3
-local WASP = Enemies.byId.wasp.netId
-local BOSS = Enemies.byId.wolfSpider.netId
+-- Lo que todavía no se puede comer se ve apagado.
+local DULL = Color3.fromRGB(96, 104, 92)
+local DULL_AMOUNT = 0.55
+local GLOW = Color3.fromRGB(255, 244, 150)
+local POLLEN = Species.byId.pollen.netId
+local WASP = Species.byId.wasp.netId
+local BOSS = Species.byId.wolfSpider.netId
 
 local EntityController = {}
 
@@ -51,7 +58,9 @@ EntityController.name = "EntityController"
 -- Un bocado o enemigo desapareció: "eaten" o "defeated".
 EntityController.removed = Signal.new() :: Signal.Signal<string>
 
+local player = Players.LocalPlayer
 local views: { [number]: View } = {}
+local tier = 1
 local pools: { [number]: { Rig.Rig } } = {}
 local folder = Instance.new("Folder")
 local lastSnapshotTime = 0
@@ -59,14 +68,16 @@ local frame = 0
 
 -- Sin sombras propias salvo el jefe: cientos de sombras en movimiento cuestan caro.
 local function buildRig(kind: number): Rig.Rig
-	local pieces = MODEL_BY_KIND[kind]()
-	if kind ~= ArenaState.foodKind and kind ~= BOSS then
+	local species = Species.byNetId[kind]
+	local pieces = (Models :: any)[species.id]() :: { Rig.Piece }
+	if species.behaviour ~= "still" then
+		local scale = if kind == BOSS then BOSS_SCALE else CRITTER_SCALE
 		for _, piece in pieces do
-			piece.size *= ENEMY_SCALE
-			piece.offset = piece.offset.Rotation + piece.offset.Position * ENEMY_SCALE
+			piece.size *= scale
+			piece.offset = piece.offset.Rotation + piece.offset.Position * scale
 		end
 	end
-	local rig = Rig.build(`Entity{kind}`, pieces)
+	local rig = Rig.build(species.id, pieces)
 	if kind ~= BOSS then
 		for _, part in rig.parts do
 			part.CastShadow = false
@@ -81,12 +92,43 @@ local function takeRig(kind: number): Rig.Rig
 	return rig or buildRig(kind)
 end
 
+local function createRing(radius: number): Part
+	local size = Vector3.new(radius * 2.8, 0.3, radius * 2.8)
+	local ring = Props.ellipsoid(folder, size, CFrame.identity, GLOW)
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = 0.65
+	ring.CastShadow = false
+	return ring
+end
+
+-- Comestible: colores vivos y aro. Todavía no: apagado, salvo lo que lastima.
+local function mark(view: View)
+	local species = Species.byNetId[view.kind]
+	local edible = species.tier <= tier
+	local dull = not edible and species.contactDamage == 0 and view.kind ~= BOSS
+	Rig.tint(view.rig, DULL, if dull then DULL_AMOUNT else 0)
+	local wanted = edible and view.kind ~= POLLEN
+	if wanted and not view.ring then
+		view.ring = createRing(species.radius)
+	elseif not wanted and view.ring then
+		view.ring:Destroy()
+		view.ring = nil
+	end
+	view.dirty = true
+end
+
 local function release(id: number)
 	local view = views[id]
 	if view then
 		views[id] = nil
 		view.rig.model.Parent = nil
-		Rig.setScale(view.rig, 1)
+		if view.ring then
+			view.ring:Destroy()
+		end
+		if view.kind == BOSS then
+			BossView.clear()
+			Rig.hideGroups(view.rig, 0)
+		end
 		local pool = pools[view.kind] or {}
 		pools[view.kind] = pool
 		table.insert(pool, view.rig)
@@ -109,23 +151,27 @@ local function spawn(entity: Payloads.SpawnedEntity)
 	local rig = takeRig(entity.kind)
 	rig.model.Parent = folder
 	local position = worldPosition(entity.x, entity.z)
-	local parts: { BasePart }, cframes: { CFrame } = {}, {}
-	Rig.place(rig, CFrame.new(position), parts, cframes)
-	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
-	views[entity.id] = {
+	local view: View = {
 		kind = entity.kind,
 		rig = rig,
 		from = position,
 		to = position,
 		progress = 1,
 		heading = CFrame.identity,
-		hit = 0,
+		ring = nil,
+		dirty = true,
 	}
+	views[entity.id] = view
+	mark(view)
 end
 
 local function applyChanges(changes: Payloads.EntityChanges)
 	if changes.runId ~= RunController.get().runId then
 		return
+	end
+	-- Primero las altas: algo puede aparecer y ser comido en el mismo paso del server.
+	for _, entity in changes.spawned do
+		spawn(entity)
 	end
 	for _, removed in changes.removed do
 		local view = views[removed.id]
@@ -139,9 +185,6 @@ local function applyChanges(changes: Payloads.EntityChanges)
 			release(removed.id)
 			EntityController.removed.fire(removed.reason)
 		end
-	end
-	for _, entity in changes.spawned do
-		spawn(entity)
 	end
 end
 
@@ -158,6 +201,7 @@ local function applySnapshot(packet: buffer)
 			view.from = view.from:Lerp(view.to, view.progress)
 			view.to = worldPosition(position.x, position.z)
 			view.progress = 0
+			view.dirty = true
 			local direction = view.to - view.from
 			if direction.Magnitude > 0.05 then
 				view.heading = CFrame.lookAt(Vector3.zero, direction)
@@ -166,12 +210,10 @@ local function applySnapshot(packet: buffer)
 	end
 end
 
--- Altura y balanceo según el bicho: caminan a saltitos, las avispas flotan.
+-- Caminan a saltitos y las avispas flotan.
 local function lift(view: View, id: number, now: number): number
 	if view.kind == WASP then
 		return 1.6 + math.sin(now * 5 + id) * 0.35
-	elseif view.kind == BOSS then
-		return math.abs(math.sin(now * 3)) * 0.5
 	end
 	return math.abs(math.sin(now * 7 + id)) * 0.3
 end
@@ -179,26 +221,49 @@ end
 local function pose(view: View, id: number, now: number, dt: number): CFrame
 	view.progress = math.min(view.progress + dt / INTERPOLATION_SECONDS, 1)
 	local position = view.from:Lerp(view.to, view.progress)
-	if view.kind == ArenaState.foodKind then
+	view.dirty = view.progress < 1
+	if view.ring then
+		view.ring.Position = position + Vector3.new(0, 0.2, 0)
+	end
+	if view.kind == BOSS then
+		return BossView.pose(view.rig, position, view.heading, now)
+	elseif view.kind == POLLEN then
 		local float = 1.2 + math.sin(now * 3 + id) * 0.3
 		return CFrame.new(position + Vector3.new(0, float, 0)) * CFrame.Angles(0, now + id, 0)
+	elseif Species.byNetId[view.kind].behaviour == "still" then
+		return CFrame.new(position) * CFrame.Angles(0, id, 0)
 	end
-	view.hit = math.max(view.hit - dt * 5, 0)
-	Rig.setScale(view.rig, 1 - math.sin(view.hit * math.pi) * 0.25)
 	return CFrame.new(position + Vector3.new(0, lift(view, id, now), 0)) * view.heading
+end
+
+-- Al transformarse cambia lo que se puede comer.
+local function refreshMenu()
+	local character = player.Character
+	local form = character and character:GetAttribute(CharacterConfig.formAttribute)
+	local current = Progression.tier(form :: any)
+	if current ~= tier then
+		tier = current
+		for _, view in views do
+			mark(view)
+		end
+	end
 end
 
 local function render(dt: number)
 	frame += 1
+	refreshMenu()
 	local now = os.clock()
 	local eye = (workspace.CurrentCamera :: Camera).CFrame.Position
 	local parts: { BasePart } = {}
 	local cframes: { CFrame } = {}
 	for id, view in views do
-		local near = view.kind == BOSS or (view.to - eye).Magnitude < NEAR_DISTANCE
-		if near then
+		local animated = view.kind == POLLEN or Species.byNetId[view.kind].behaviour ~= "still"
+		if not animated and not view.dirty then
+			continue
+		end
+		if view.kind == BOSS or (view.to - eye).Magnitude < NEAR_DISTANCE then
 			Rig.place(view.rig, pose(view, id, now, dt), parts, cframes)
-		elseif (id + frame) % FAR_STRIDE == 0 then
+		elseif view.dirty or (id + frame) % FAR_STRIDE == 0 then
 			Rig.place(view.rig, pose(view, id, now, dt * FAR_STRIDE), parts, cframes)
 		end
 	end
@@ -220,10 +285,9 @@ function EntityController.init()
 			releaseAll()
 		end
 	end)
-	RunController.progressed.connect(function(progress)
-		local view = progress.bitten and views[progress.bitten]
-		if view then
-			view.hit = 1
+	RunController.vitalsChanged.connect(function(vitals)
+		if vitals.boss then
+			BossView.set(vitals.boss.mode, vitals.boss.hits)
 		end
 	end)
 end

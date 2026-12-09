@@ -46,6 +46,10 @@ function RunController.chooseMutation(id: string)
 	ClientNet.send(Remotes.chooseMutation, id)
 end
 
+function RunController.requestDash()
+	ClientNet.send(Remotes.dash)
+end
+
 function RunController.init()
 	ClientNet.listen(Remotes.runVitals, function(vitals: Payloads.RunVitals)
 		if vitals.runId == current.runId then

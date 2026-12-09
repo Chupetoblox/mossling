@@ -58,7 +58,6 @@ local function restoreMovement(character: Model)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.WalkSpeed = Run.baseWalkSpeed
-		humanoid.JumpPower = CharacterConfig.jumpPower
 	end
 end
 
@@ -119,6 +118,13 @@ local function choose(player: Player, id: string)
 	end
 end
 
+local function dash(player: Player)
+	local session = sessions[player]
+	if session then
+		RunSession.dash(session)
+	end
+end
+
 local function signalOnly(): boolean?
 	return true
 end
@@ -160,6 +166,7 @@ function RunSessionService.init()
 	ServerNet.listen(Remotes.arenaReady, parseRunId, activate)
 	ServerNet.listen(Remotes.leaveRun, signalOnly, leave)
 	ServerNet.listen(Remotes.chooseMutation, parseMutationId, choose)
+	ServerNet.listen(Remotes.dash, signalOnly, dash)
 	HubService.portalEntered.connect(enterPortal)
 
 	Players.PlayerAdded:Connect(watchCharacter)

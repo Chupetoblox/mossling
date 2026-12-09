@@ -5,7 +5,7 @@ local Forms = require("../config/Forms")
 local Run = require("../config/Run")
 local ArenaState = require("./ArenaState")
 local Economy = require("./Economy")
-local Leveling = require("./Leveling")
+local Picks = require("./Picks")
 local Progression = require("./Progression")
 
 type State = ArenaState.State
@@ -23,19 +23,21 @@ function Metamorphosis.begin(state: State, events: Events)
 	end
 end
 
--- Las mejoras de la forma nueva se aplican al terminar.
-function Metamorphosis.tick(state: State, events: Events, dt: number)
+-- Al terminar se aplican las mejoras de la forma y se ofrecen las cartas.
+function Metamorphosis.tick(state: State, events: Events, dt: number, random: ArenaState.Random)
 	state.metamorphosis = math.max(state.metamorphosis - dt, 0)
-	if state.metamorphosis == 0 then
-		Leveling.refreshStats(state)
-		-- Renacer cura del todo.
-		local form = Progression.formById(state.formId)
-		state.maxHealth = Run.baseHealth
-			* Economy.statMultiplier(state.evolution, "maxHealth")
-			* form.healthMultiplier
-		state.health = state.maxHealth
-		events.evolved = true
+	if state.metamorphosis > 0 then
+		return
 	end
+	Picks.refreshStats(state)
+	-- Renacer cura del todo.
+	local form = Progression.formById(state.formId)
+	state.maxHealth = Run.baseHealth
+		* Economy.statMultiplier(state.evolution, "maxHealth")
+		* form.healthMultiplier
+	state.health = state.maxHealth
+	events.evolved = true
+	Picks.grant(state, random)
 end
 
 return Metamorphosis

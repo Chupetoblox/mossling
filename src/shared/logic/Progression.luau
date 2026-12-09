@@ -1,26 +1,10 @@
 --!strict
--- Lógica pura de XP, niveles, escala visual y formas.
+-- Lógica pura de escala visual y formas.
 
 local Balance = require("../config/Balance")
 local Forms = require("../config/Forms")
 
 local Progression = {}
-
-function Progression.xpToNextLevel(level: number): number
-	local curve = Balance.xp
-	return math.floor(curve.base * curve.growth ^ (level - 1) + 0.5)
-end
-
--- Aplica XP y devuelve el nuevo nivel, el resto de XP y los niveles ganados.
-function Progression.applyXp(level: number, xp: number, gain: number): (number, number, number)
-	local remaining = xp + math.max(gain, 0)
-	local current = level
-	while remaining >= Progression.xpToNextLevel(current) do
-		remaining -= Progression.xpToNextLevel(current)
-		current += 1
-	end
-	return current, remaining, current - level
-end
 
 function Progression.visualScale(size: number): number
 	local curve = Balance.visualScale
@@ -36,6 +20,16 @@ function Progression.formById(id: Forms.FormId): Forms.Form
 		end
 	end
 	return Forms.ordered[1]
+end
+
+-- Posición de la forma en la escalera: define qué puede comer.
+function Progression.tier(id: Forms.FormId): number
+	for index, form in Forms.ordered do
+		if form.id == id then
+			return index
+		end
+	end
+	return 1
 end
 
 -- Escala total del bicho: crece con el Size y salta con cada transformación.

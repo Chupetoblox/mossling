@@ -32,7 +32,8 @@ local function buildRig(): Model
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	humanoid.UseJumpPower = true
-	humanoid.JumpPower = CharacterConfig.jumpPower
+	-- Sin salto: la barra espaciadora y el botón táctil son de la embestida.
+	humanoid.JumpPower = 0
 	humanoid.WalkSpeed = Run.baseWalkSpeed
 	humanoid.Parent = rig
 

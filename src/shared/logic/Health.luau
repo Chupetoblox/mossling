@@ -8,6 +8,9 @@ local Progression = require("./Progression")
 type State = ArenaState.State
 type Events = ArenaState.Events
 
+-- El jefe en el aire, mareado o recién golpeado no lastima al tocarlo.
+local HARMLESS: { [string]: boolean } = { leap = true, stunned = true, recoil = true }
+
 local Health = {}
 
 function Health.heal(state: State, amount: number)
@@ -30,15 +33,17 @@ function Health.hurt(state: State, events: Events, amount: number)
 	end
 end
 
+-- Lastima lo que tiene daño y todavía no se puede comer.
 function Health.contact(state: State, events: Events)
 	local reach = Run.hitRadius * Progression.visualScale(state.size)
+	local tier = Progression.tier(state.formId)
 	for _, entity in state.entities do
-		local enemy = ArenaState.enemyOf(entity)
-		if enemy and enemy.contactDamage > 0 then
+		local species = ArenaState.speciesOf(entity)
+		if species.contactDamage > 0 and species.tier > tier and not HARMLESS[entity.mode] then
 			local dx, dz = entity.x - state.x, entity.z - state.z
-			local touch = reach + enemy.radius
+			local touch = reach + species.radius
 			if dx * dx + dz * dz <= touch * touch then
-				Health.hurt(state, events, enemy.contactDamage)
+				Health.hurt(state, events, species.contactDamage)
 			end
 		end
 	end

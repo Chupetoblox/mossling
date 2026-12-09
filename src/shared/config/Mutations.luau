@@ -1,5 +1,6 @@
 --!strict
--- Mutaciones de la run: 3 niveles cada una. Balancear = editar estos números.
+-- Mutaciones de la run: 3 niveles cada una. Se elige una por transformación.
+-- Balancear = editar estos números.
 
 export type MutationLevel = { [string]: number }
 
@@ -25,13 +26,13 @@ Mutations.list = {
 		id = "mandibles",
 		icon = "🦷",
 		enabled = true,
-		displayName = "Mandibles",
-		description = "Bite harder.",
+		displayName = "Big Mouth",
+		description = "Gobble from farther away.",
 		weight = 10,
 		levels = {
-			{ damageMultiplier = 1.25 },
-			{ damageMultiplier = 1.55 },
-			{ damageMultiplier = 2 },
+			{ reachMultiplier = 1.3 },
+			{ reachMultiplier = 1.6 },
+			{ reachMultiplier = 2 },
 		},
 	},
 	{
@@ -42,9 +43,9 @@ Mutations.list = {
 		description = "Scuttle faster.",
 		weight = 10,
 		levels = {
-			{ speedMultiplier = 1.12 },
-			{ speedMultiplier = 1.24 },
-			{ speedMultiplier = 1.38 },
+			{ speedMultiplier = 1.15 },
+			{ speedMultiplier = 1.28 },
+			{ speedMultiplier = 1.42 },
 		},
 	},
 	{
@@ -52,12 +53,12 @@ Mutations.list = {
 		icon = "🧲",
 		enabled = true,
 		displayName = "Antennae",
-		description = "Food drifts to you.",
+		description = "Snacks fly to you.",
 		weight = 9,
 		levels = {
-			{ magnetRadius = 8 },
-			{ magnetRadius = 13 },
-			{ magnetRadius = 20 },
+			{ magnetRadius = 11 },
+			{ magnetRadius = 16 },
+			{ magnetRadius = 23 },
 		},
 	},
 	{
@@ -66,50 +67,11 @@ Mutations.list = {
 		enabled = true,
 		displayName = "Shell",
 		description = "A shield that grows back.",
-		weight = 9,
-		levels = {
-			{ shield = 20, rechargeSeconds = 12 },
-			{ shield = 35, rechargeSeconds = 10 },
-			{ shield = 55, rechargeSeconds = 8 },
-		},
-	},
-	{
-		id = "venom",
-		icon = "🧪",
-		enabled = true,
-		displayName = "Venom",
-		description = "A toxic aura around you.",
 		weight = 8,
 		levels = {
-			{ damagePerSecond = 4, radius = 7 },
-			{ damagePerSecond = 7, radius = 9 },
-			{ damagePerSecond = 12, radius = 11 },
-		},
-	},
-	{
-		id = "pollenShot",
-		icon = "🌼",
-		enabled = true,
-		displayName = "Pollen Shot",
-		description = "Puff pollen at nearby bugs.",
-		weight = 8,
-		levels = {
-			{ damage = 8, cooldownSeconds = 1.6, projectiles = 1 },
-			{ damage = 10, cooldownSeconds = 1.4, projectiles = 2 },
-			{ damage = 14, cooldownSeconds = 1.1, projectiles = 3 },
-		},
-	},
-	{
-		id = "fireflyPulse",
-		icon = "✨",
-		enabled = true,
-		displayName = "Firefly Pulse",
-		description = "A bright burst that hits everything close.",
-		weight = 7,
-		levels = {
-			{ damage = 14, cooldownSeconds = 6, radius = 14 },
-			{ damage = 22, cooldownSeconds = 5, radius = 17 },
-			{ damage = 34, cooldownSeconds = 4, radius = 21 },
+			{ shield = 25, rechargeSeconds = 10 },
+			{ shield = 40, rechargeSeconds = 8 },
+			{ shield = 60, rechargeSeconds = 6 },
 		},
 	},
 	{
@@ -117,12 +79,51 @@ Mutations.list = {
 		icon = "🦋",
 		enabled = true,
 		displayName = "Wings",
-		description = "Glide and dash.",
+		description = "Dash more often.",
+		weight = 8,
+		levels = {
+			{ dashMultiplier = 0.8 },
+			{ dashMultiplier = 0.65 },
+			{ dashMultiplier = 0.5 },
+		},
+	},
+	{
+		id = "nectar",
+		icon = "🍯",
+		enabled = true,
+		displayName = "Sweet Tooth",
+		description = "Grow more with every bite.",
+		weight = 9,
+		levels = {
+			{ sizeMultiplier = 1.2 },
+			{ sizeMultiplier = 1.4 },
+			{ sizeMultiplier = 1.65 },
+		},
+	},
+	{
+		id = "rhythm",
+		icon = "🔥",
+		enabled = true,
+		displayName = "Hot Streak",
+		description = "Your combo lasts longer.",
 		weight = 7,
 		levels = {
-			{ dashCooldownSeconds = 5, glideFallSpeed = 18 },
-			{ dashCooldownSeconds = 4, glideFallSpeed = 13 },
-			{ dashCooldownSeconds = 3, glideFallSpeed = 9 },
+			{ comboBonusSeconds = 0.8 },
+			{ comboBonusSeconds = 1.6 },
+			{ comboBonusSeconds = 2.6 },
+		},
+	},
+	{
+		id = "fireflyPulse",
+		icon = "✨",
+		enabled = true,
+		displayName = "Firefly Gulp",
+		description = "A flash that swallows every snack nearby.",
+		weight = 7,
+		levels = {
+			{ radius = 16, cooldownSeconds = 8 },
+			{ radius = 21, cooldownSeconds = 6.5 },
+			{ radius = 27, cooldownSeconds = 5 },
 		},
 	},
 } :: { Mutation }
@@ -135,9 +136,9 @@ export type Synergy = {
 }
 
 Mutations.synergies = {
-	{ requires = { "mandibles", "venom" }, stat = "venomDps", multiplier = 1.25 },
+	{ requires = { "mandibles", "nectar" }, stat = "sizeGain", multiplier = 1.15 },
 	{ requires = { "antennae", "extraLegs" }, stat = "magnetRadius", multiplier = 1.25 },
-	{ requires = { "pollenShot", "fireflyPulse" }, stat = "pulseCooldown", multiplier = 0.8 },
+	{ requires = { "wings", "fireflyPulse" }, stat = "pulseCooldown", multiplier = 0.8 },
 } :: { Synergy }
 
 return Mutations

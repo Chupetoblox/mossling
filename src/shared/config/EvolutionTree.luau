@@ -29,8 +29,8 @@ EvolutionTree.nodes = {
 	{
 		id = "appetite",
 		displayName = "Appetite",
-		description = "+6% XP per level.",
-		stat = "xpGain",
+		description = "+6% Size per bite per level.",
+		stat = "sizeGain",
 		bonusPerLevel = 0.06,
 		baseCost = 60,
 		costRatio = 1.18,

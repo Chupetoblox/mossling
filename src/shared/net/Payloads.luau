@@ -20,10 +20,10 @@ export type RunState = {
 export type RunProgress = {
 	size: number,
 	gained: number,
-	bitten: number?,
-	level: number,
-	xp: number,
-	xpToNext: number,
+	combo: number,
+	multiplier: number,
+	-- Cuánto le queda al combo antes de cortarse.
+	comboSeconds: number,
 }
 
 export type MutationChoice = {
@@ -33,7 +33,6 @@ export type MutationChoice = {
 
 export type MutationOffer = {
 	runId: number,
-	level: number,
 	choices: { MutationChoice },
 }
 
@@ -42,8 +41,6 @@ export type RunBuild = {
 	runId: number,
 	owned: { [string]: number },
 	dashCooldown: number,
-	glideFallSpeed: number,
-	venomRadius: number,
 	pulseRadius: number,
 }
 
@@ -54,7 +51,14 @@ export type Telegraph = {
 	seconds: number,
 }
 
--- Estado vital de la run; bossHealth es la fracción restante del jefe.
+export type BossStatus = {
+	id: number,
+	hits: number,
+	maxHits: number,
+	mode: string,
+}
+
+-- Estado vital de la run.
 export type RunVitals = {
 	runId: number,
 	elapsed: number,
@@ -62,7 +66,7 @@ export type RunVitals = {
 	maxHealth: number,
 	shield: number,
 	hurt: boolean,
-	bossHealth: number?,
+	boss: BossStatus?,
 }
 
 export type RunResult = {
@@ -77,7 +81,6 @@ export type RunResult = {
 }
 
 export type CombatEffects = {
-	shots: { number },
 	pulsed: boolean,
 	telegraphs: { Telegraph },
 }

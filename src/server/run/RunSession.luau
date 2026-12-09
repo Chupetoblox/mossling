@@ -9,7 +9,8 @@ local CharacterConfig = require(Shared.config.Character)
 local Run = require(Shared.config.Run)
 local ArenaSim = require(Shared.logic.ArenaSim)
 local ArenaState = require(Shared.logic.ArenaState)
-local Leveling = require(Shared.logic.Leveling)
+local Feeding = require(Shared.logic.Feeding)
+local Picks = require(Shared.logic.Picks)
 local Terrarium = require(Shared.logic.Terrarium)
 local Payloads = require(Shared.net.Payloads)
 local RunPublisher = require(script.Parent.RunPublisher)
@@ -53,14 +54,12 @@ local function publishState(session: RunSession)
 	})
 end
 
--- Velocidad según la build; durante la pausa el bicho no se mueve.
+-- Velocidad según la build y el combo; durante la pausa el bicho no se mueve.
 local function applyMovement(session: RunSession, state: ArenaState.State)
 	local character = session.player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		local frozen = ArenaSim.isFrozen(state)
-		humanoid.WalkSpeed = if frozen then 0 else state.stats.walkSpeed
-		humanoid.JumpPower = if frozen then 0 else CharacterConfig.jumpPower
+		humanoid.WalkSpeed = if ArenaSim.isFrozen(state) then 0 else Feeding.walkSpeed(state)
 	end
 end
 
@@ -141,6 +140,8 @@ local function publishForm(session: RunSession, state: ArenaState.State, events:
 		})
 	elseif events.evolved then
 		applyMovement(session, state)
+		RunPublisher.build(session.player, session.runId, state)
+		RunPublisher.vitals(session.player, session.runId, state, false)
 	end
 end
 
@@ -162,13 +163,16 @@ local function publishStep(session: RunSession, state: ArenaState.State, events:
 		local character = session.player.Character :: Model
 		character:SetAttribute(CharacterConfig.sizeAttribute, state.size)
 	end
-	if events.gained > 0 or events.bitten then
+	if events.gained > 0 or events.comboChanged then
 		RunPublisher.progress(session.player, state, events)
+	end
+	if events.comboChanged then
+		applyMovement(session, state)
 	end
 	RunPublisher.effects(session.player, events)
 	publishForm(session, state, events)
 	publishOffer(session, state)
-	if events.hurt > 0 or events.bossSpawned then
+	if events.hurt > 0 or events.bossSpawned or events.bossChanged then
 		RunPublisher.vitals(session.player, session.runId, state, events.hurt > 0)
 	end
 end
@@ -212,12 +216,19 @@ end
 
 function RunSessionModule.choose(session: RunSession, id: string)
 	local state = session.state
-	if not state or not Leveling.choose(state, id, roll(session)) then
+	if not state or not Picks.choose(state, id, roll(session)) then
 		return
 	end
 	applyMovement(session, state)
 	RunPublisher.build(session.player, session.runId, state)
 	publishOffer(session, state)
+end
+
+function RunSessionModule.dash(session: RunSession)
+	local state = session.state
+	if state then
+		ArenaSim.dash(state)
+	end
 end
 
 -- Avisa al cliente que vuelve al hub.
